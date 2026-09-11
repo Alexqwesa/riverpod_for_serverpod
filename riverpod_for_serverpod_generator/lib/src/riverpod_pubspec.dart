@@ -99,6 +99,7 @@ Future<bool> resolveEmitProviderRetry({
   required Directory serverDir,
   required String serverPackageName,
   required String serverPubspecYaml,
+  Directory? clientDir,
 }) async {
   final flutterYaml = await readSiblingPubspecYaml(
     serverDir,
@@ -108,7 +109,14 @@ Future<bool> resolveEmitProviderRetry({
     return inferEmitProviderRetry(flutterYaml);
   }
 
-  final clientYaml = await readSiblingPubspecYaml(
+  String? clientYaml;
+  if (clientDir != null) {
+    final clientPubspec = File(p.join(clientDir.path, 'pubspec.yaml'));
+    if (clientPubspec.existsSync()) {
+      clientYaml = await clientPubspec.readAsString();
+    }
+  }
+  clientYaml ??= await readSiblingPubspecYaml(
     serverDir,
     deriveClientPackageName(serverPackageName),
   );

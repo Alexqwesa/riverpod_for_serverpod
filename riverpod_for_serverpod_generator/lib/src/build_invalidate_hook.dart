@@ -4,10 +4,21 @@ import 'package:riverpod_for_serverpod_generator/src/types.dart';
 
 /// Minimal endpoint shape needed to resolve typed invalidation targets.
 class InvalidateHookEndpoint {
-  const InvalidateHookEndpoint(this.name, this.methods);
+  const InvalidateHookEndpoint(
+    this.name,
+    this.methods, {
+    this.generatedClassName,
+  });
 
   final String name;
   final List<MyMethodMeta> methods;
+
+  /// Generated Riverpod class, e.g. `RefIdentityUserEndpoint`.
+  ///
+  /// Defaults to `Ref$name` when omitted.
+  final String? generatedClassName;
+
+  String get refClassName => generatedClassName ?? 'Ref$name';
 }
 
 /// Builds `invalidateAfter*` for one endpoint method.
@@ -15,10 +26,30 @@ Method buildInvalidateHookMethod({
   required String currentEndpoint,
   required MyMethodMeta method,
   required List<InvalidateHookEndpoint> endpoints,
+  String? generatedClassName,
 }) {
   final methodName = 'invalidateAfter${ReCase(method.name).pascalCase}';
+  InvalidateHookEndpoint? current;
+  if (generatedClassName != null) {
+    for (final endpoint in endpoints) {
+      if (endpoint.refClassName == generatedClassName) {
+        current = endpoint;
+        break;
+      }
+    }
+  }
+  if (current == null) {
+    for (final endpoint in endpoints) {
+      if (endpoint.name == currentEndpoint) {
+        current = endpoint;
+        break;
+      }
+    }
+  }
+  final selfClass =
+      generatedClassName ?? current?.refClassName ?? 'Ref$currentEndpoint';
   final endpointTargets = <String>{
-    if (method.includeSelfInHook) 'Ref$currentEndpoint',
+    if (method.includeSelfInHook) selfClass,
     ...method.invalidateTargets,
   };
 
@@ -110,7 +141,8 @@ Iterable<String> buildTypedInvalidationLines({
   for (final invalidate in invalidations) {
     final endpointClass =
         targetEndpointClass(invalidate.endpoint, currentEndpoint);
-    final refClass = 'Ref$endpointClass';
+    final refClass =
+        endpointByName[endpointClass]?.refClassName ?? 'Ref$endpointClass';
     switch (invalidate.kind) {
       case 'self':
       case 'endpoint':

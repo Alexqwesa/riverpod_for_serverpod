@@ -302,6 +302,38 @@ class MyMethodMeta {
     recordArgType = _buildRecordArgType(namedParams);
   }
 
+  MyMethodMeta withInnerProviderName(String innerProviderName) {
+    return _copy(innerProviderName: innerProviderName);
+  }
+
+  MyMethodMeta withInvalidateTargets(List<String> invalidateTargets) {
+    return _copy(invalidateTargets: invalidateTargets);
+  }
+
+  MyMethodMeta _copy({
+    String? innerProviderName,
+    List<String>? invalidateTargets,
+  }) {
+    return MyMethodMeta(
+      name,
+      returnType,
+      positionalParams,
+      namedParams,
+      hasPositionalParams,
+      hasNamedParams,
+      cacheTtl: cacheTtl,
+      innerProviderName: innerProviderName ?? this.innerProviderName,
+      timeout: timeout,
+      invalidateTargets: invalidateTargets ?? this.invalidateTargets,
+      includeSelfInHook: includeSelfInHook,
+      cachedQuery: cachedQuery,
+      mutationCommand: mutationCommand,
+      validateStrings: validateStrings,
+      validateNumbers: validateNumbers,
+      validateLists: validateLists,
+    );
+  }
+
   /// Named params that can be defaulted/omitted safely.
   List<MyParamMeta> get defaultableNamed =>
       namedParams.where((p) => p.isDefaultable).toList();

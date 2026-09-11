@@ -11,11 +11,13 @@ String buildMutationCommandsClass({
   required List<MyMethodMeta> mutationMethods,
   Map<String, EntityCacheTemplate> entityCacheTemplates = const {},
   Map<String, String> methodToClientField = const {},
+  String? generatedClassName,
 }) {
   if (mutationMethods.isEmpty) return '';
 
+  final refClass = generatedClassName ?? 'Ref$endpointClassName';
   final buf = StringBuffer();
-  buf.writeln('abstract final class Ref${endpointClassName}Commands {');
+  buf.writeln('abstract final class ${refClass}Commands {');
   for (final method in mutationMethods) {
     buf.writeln(buildMutationCommandMethod(
       endpointClassName: endpointClassName,
@@ -23,6 +25,7 @@ String buildMutationCommandsClass({
       method: method,
       entityCacheTemplates: entityCacheTemplates,
       methodToClientField: methodToClientField,
+      generatedClassName: refClass,
     ));
   }
   buf.writeln('}');
@@ -35,14 +38,21 @@ String buildMutationCommandsClass({
 String buildMutationControllerSource({
   required String endpointClassName,
   required List<MyMethodMeta> mutationMethods,
+  String? generatedClassName,
+  String? controllerClassName,
+  String? controllerProviderName,
 }) {
   if (mutationMethods.isEmpty) return '';
 
-  final baseName = endpointClassName.replaceAll(RegExp(r'Endpoint$'), '');
-  final controllerName = '${ReCase(baseName).pascalCase}MutationController';
-  final providerName =
+  final refClass = generatedClassName ?? 'Ref$endpointClassName';
+  final withoutRef =
+      refClass.startsWith('Ref') ? refClass.substring(3) : refClass;
+  final baseName = withoutRef.replaceAll(RegExp(r'Endpoint$'), '');
+  final controllerName =
+      controllerClassName ?? '${ReCase(baseName).pascalCase}MutationController';
+  final providerName = controllerProviderName ??
       '${ReCase(baseName).camelCase}MutationControllerProvider';
-  final commandsClass = 'Ref${endpointClassName}Commands';
+  final commandsClass = '${refClass}Commands';
 
   final buf = StringBuffer();
   buf.writeln('final $providerName =');
@@ -84,7 +94,8 @@ String _buildMutationControllerMethod({
   buf.writeln(') async {');
   buf.writeln('    state = const AsyncLoading();');
   buf.writeln('    state = await AsyncValue.guard(() async {');
-  buf.write('      await $commandsClass.${method.name}(ref.read, ref.invalidate');
+  buf.write(
+      '      await $commandsClass.${method.name}(ref.read, ref.invalidate');
   for (final p in method.positionalParams) {
     buf.write(', ${p.name}');
   }
@@ -257,11 +268,12 @@ String buildMutationCommandMethod({
   required MyMethodMeta method,
   Map<String, EntityCacheTemplate> entityCacheTemplates = const {},
   Map<String, String> methodToClientField = const {},
+  String? generatedClassName,
 }) {
   final meta = method.mutationCommand!;
   final template = entityCacheTemplates[meta.affects];
   final hook = 'invalidateAfter${ReCase(method.name).pascalCase}';
-  final refClass = 'Ref$endpointClassName';
+  final refClass = generatedClassName ?? 'Ref$endpointClassName';
   final hookCall =
       '$refClass.$hook(read, invalidate${_invalidateHookArgs(method)})';
   final retryEnabled = meta.retry != 'RetryPolicy.none';
