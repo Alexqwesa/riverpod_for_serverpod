@@ -342,39 +342,29 @@ providers. Background-refresh queries use stale-while-revalidate
 failures are aggregated through `refreshWarningProvider`.
 
 Generated cached queries read from `generatedCacheStorageProvider`, or
-`generatedSecureCacheStorageProvider` when `secure: true`. The runtime exports
-memory-backed defaults so generated code works in tests, but production apps
-should usually override them with persistent storage:
+`generatedSecureCacheStorageProvider` when `secure: true`. `secure: true` only
+selects the provider; it is not encryption. Both default to in-memory stores.
+
+Keep public catalog data in the plaintext Hive box. User-private rows go in an
+encrypted box, namespaced `user/$userId`. Do not cache tokens or passwords.
 
 ```dart
+final publicStorage = await openHiveGeneratedCacheStorage();
+final secureKv = await openHiveSecureGeneratedKeyValueStorage(
+  encryptionKey: key, // 32-byte platform key, not the session token
+);
+
 final container = ProviderContainer(
-  overrides: [
-    generatedCacheStorageProvider.overrideWith((ref) async {
-      return await openHiveGeneratedCacheStorage();
-    }),
-  ],
+  overrides: generatedCacheStorageOverrides(
+    publicStorage: publicStorage,
+    secureKeyValue: secureKv,
+    userId: userId,
+  ),
 );
 ```
 
-For user-scoped secure cache, wrap the persistent storage and clear the same
-namespace on logout:
-
-```dart
-final keyValue = await openHiveGeneratedKeyValueStorage(
-  boxName: 'generated_secure_cache',
-  encryptionKey: key,
-);
-
-final secureStorage = NamespacedGeneratedCacheStorage(
-  inner: JsonGeneratedCacheStorage(keyValue),
-  namespace: 'user/$userId',
-);
-
-await clearGeneratedCacheNamespace(
-  storage: keyValue,
-  namespace: 'user/$userId',
-);
-```
+That helper persists mutation retries on the secure KV. On logout call
+`unbindGeneratedSecureUserCache`.
 
 When calling the Serverpod client directly instead of a generated mutation
 command, call the generated invalidation hook after success. The hook includes

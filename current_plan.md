@@ -31,13 +31,17 @@ Shipped in v3.0.0 / unreleased tree:
   - bare name = same project/module; `project:` / `module:<nickname>:`
   - unknown, malformed, and unknown-nickname refs fail and name the source method
 - Milestone A3 documented generate workflow (`3.1.0`)
+- Milestone B1 cache storage contract: public box plaintext; secure box
+  Hive AES + `user/$userId`; retry persistence on the secure KV
 
 `copy_ref_endpoints` is still required if you use `build_runner`. `generate`
 writes the root client file directly.
 
 Client cache is a working **read-through / SWR cache**, not a security boundary.
 `secure: true` only switches providers. Both default providers are in-memory
-and unencrypted. The selector demo persists Hive without a cipher.
+and unencrypted. Apps should mount Hive AES + `user/$userId` on the secure
+provider via `generatedCacheStorageOverrides`. The selector demo still
+persists a plaintext public catalog box.
 
 ---
 
@@ -137,7 +141,7 @@ Public catalog          User-private API data           Secrets
    plain Hive box          encrypted + namespaced            do not cache
 ```
 
-### Milestone B1 — Storage contract and helpers
+### Milestone B1 — Storage contract and helpers (done)
 
 **Goal:** apps can mount the two stores correctly without copying README
 snippets by hand.

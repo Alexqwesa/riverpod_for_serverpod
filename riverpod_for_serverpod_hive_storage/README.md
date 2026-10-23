@@ -2,49 +2,58 @@
 
 Hive storage adapter for `riverpod_for_serverpod_runtime`.
 
-This package provides a `GeneratedKeyValueStorage` implementation backed by a
-Hive `Box<String>`. The core runtime stays storage-agnostic; this adapter is
-optional for apps that want Hive persistence.
+Cache data on the device is a **copy of server data**. Authorization stays on
+the Serverpod session. Hive AES here is device-at-rest, not end-to-end.
 
-```dart
-final box = await Hive.openBox<String>('generated_cache');
-final keyValueStorage = HiveGeneratedKeyValueStorage(box);
-final cacheStorage = JsonGeneratedCacheStorage(keyValueStorage);
+Keep three classes of data in separate places:
+
+```text
+Public catalog          User-private API data           Secrets
+(work types, enums)     (signed-in user's rows)         (tokens, passwords)
+        |                        |                              |
+   plain Hive box          encrypted + namespaced            do not cache
 ```
 
-Or use the setup helper:
+`@CachedQuery(secure: true)` only selects `generatedSecureCacheStorageProvider`.
+It does **not** encrypt by itself.
+
+## Public catalog
+
+Do not pass an encryption key. This box stays plaintext:
 
 ```dart
-final cacheStorage = await openHiveGeneratedCacheStorage(
+final publicStorage = await openHiveGeneratedCacheStorage(
   boxName: 'generated_cache',
 );
 ```
 
-For encrypted cache storage, pass a 32-byte Hive AES key:
+## User-private cache
+
+Open the secure box with a **32-byte platform-stored key**. Do not derive it
+from the session token.
 
 ```dart
-final cacheStorage = await openHiveGeneratedCacheStorage(
-  boxName: 'generated_secure_cache',
-  encryptionKey: key,
+final secureKv = await openHiveSecureGeneratedKeyValueStorage(
+  encryptionKey: key, // 32 bytes from platform storage
+);
+
+final container = ProviderContainer(
+  overrides: [
+    ...generatedCacheStorageOverrides(
+      publicStorage: publicStorage,
+      secureKeyValue: secureKv,
+      userId: userId,
+    ),
+  ],
 );
 ```
 
-For user-scoped secure cache, keep the key-value storage so the namespace can be
-cleared on logout:
+That helper:
 
-```dart
-final keyValueStorage = await openHiveGeneratedKeyValueStorage(
-  boxName: 'generated_secure_cache',
-  encryptionKey: key,
-);
+- mounts the public catalog unencrypted
+- namespaces the encrypted box as `user/$userId`
+- persists mutation retries on the **secure** KV, not the public box
 
-final cacheStorage = NamespacedGeneratedCacheStorage(
-  inner: JsonGeneratedCacheStorage(keyValueStorage),
-  namespace: 'user/$userId',
-);
-
-await clearGeneratedCacheNamespace(
-  storage: keyValueStorage,
-  namespace: 'user/$userId',
-);
-```
+On logout, clear that user then drop the secure override (see runtime
+`unbindGeneratedSecureUserCache`). Closing the Hive box is a login-lifecycle
+step, not required just to bind.

@@ -135,9 +135,10 @@ List<ManifestDiagnostic> _validateCachedQuery(
         endpoint,
         method,
         'secure_cached_query_requires_override',
-        'secure: true routes reads/writes through generatedSecureCacheStorageProvider. '
-            'Override it with encrypted or user-scoped storage (for example riverpod_for_serverpod_hive_storage) '
-            'and clear that namespace on logout.',
+        'secure: true only selects generatedSecureCacheStorageProvider; it is not encryption. '
+            'Override it with openHiveSecureGeneratedKeyValueStorage (32-byte platform key, not the session token) '
+            'and bindGeneratedSecureUserCache. Keep the public catalog unencrypted. '
+            'Persist mutation retries on that same secure KV and clear the user namespace on logout.',
       ),
     );
   }

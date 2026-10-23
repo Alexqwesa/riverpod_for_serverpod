@@ -39,46 +39,46 @@ Cache records expose `toJson`/`fromJson` so persistent storage adapters can stor
 records as JSON strings. Timestamps are encoded as ISO-8601 strings and TTL is
 encoded as microseconds.
 
-## Storage Providers
+## Storage contract
 
-Generated cached-query providers read storage from:
+Cache on the device is a **copy of server data**. Authorization stays on the
+Serverpod session.
 
-- `generatedCacheStorageProvider`
-- `generatedSecureCacheStorageProvider` for `@CachedQuery(secure: true)`
+```text
+Public catalog          User-private API data           Secrets
+(work types, enums)     (signed-in user's rows)         (tokens, passwords)
+        |                        |                              |
+   generatedCacheStorageProvider    generatedSecureCacheStorageProvider
+   (plaintext)                      encrypted Hive + user/$userId
+                                    do not cache secrets
+```
 
-Both default to separate `MemoryGeneratedCacheStorage` instances. Override them
-with Hive or another persistent adapter in production.
+`secure: true` only selects `generatedSecureCacheStorageProvider`. Both
+providers default to separate in-memory stores. That is not encryption.
+
+Use `generatedCacheStorageOverrides` so apps do not copy this wiring by hand:
 
 ```dart
+final publicStorage = await openHiveGeneratedCacheStorage();
+final secureKv = await openHiveSecureGeneratedKeyValueStorage(
+  encryptionKey: key, // 32-byte platform key, not the session token
+);
+
 final container = ProviderContainer(
-  overrides: [
-    generatedCacheStorageProvider.overrideWith((ref) async {
-      return persistentStorage;
-    }),
-  ],
+  overrides: generatedCacheStorageOverrides(
+    publicStorage: publicStorage,
+    secureKeyValue: secureKv,
+    userId: userId,
+  ),
 );
 ```
 
-## User-Scoped Cache
+Mutation retry persistence is stored on the **secure** KV.
 
-Wrap persistent storage with `NamespacedGeneratedCacheStorage` when cache records
-must be isolated by user:
-
-```dart
-final keyValue = MemoryGeneratedKeyValueStorage();
-final storage = NamespacedGeneratedCacheStorage(
-  inner: JsonGeneratedCacheStorage(keyValue),
-  namespace: 'user/$userId',
-);
-```
-
-To clear the same namespace on logout:
+On logout:
 
 ```dart
-await clearGeneratedCacheNamespace(
-  storage: keyValue,
-  namespace: 'user/$userId',
-);
+await unbindGeneratedSecureUserCache(storage: secureKv, userId: userId);
 ```
 
 ## Sync Warnings
