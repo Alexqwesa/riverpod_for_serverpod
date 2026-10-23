@@ -1,6 +1,11 @@
-## Unreleased
+## 3.1.0
 
 - Recognize `@KeepAliveFor` on plain read endpoint methods while continuing to support the deprecated `@CacheTtl` annotation.
+- Add `dart run riverpod_for_serverpod_generator generate` for a root Serverpod project with modules. Writes one `ref_endpoints.dart` into the root client (`--check`, `--verbose`, `--output`).
+- Module endpoints use `Ref<Nickname><Endpoint>` and `client.modules.<nickname>.<endpoint>()`. Root endpoints stay `Ref<Endpoint>` / `client.<endpoint>()`.
+- Resolve model imports across the root client, module clients, and shared packages. Prefix only when two packages export the same type name.
+- `@RefInvalidate` bare names stay in the same project/module. Cross-package refs use `project:<Endpoint>` and `module:<nickname>:<Endpoint>`. Unknown or malformed targets fail generation.
+- `copy_ref_endpoints` still copies single-package `build_runner` output. When `config/generator.yaml` lists modules, it prints that `generate` is preferred.
 
 ## 3.0.0
 

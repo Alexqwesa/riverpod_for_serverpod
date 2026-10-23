@@ -77,6 +77,19 @@ ServerpodGeneratorConfig loadServerpodGeneratorConfig(File file) {
   );
 }
 
+const generatePreferredWhenModulesMessage = '''
+This project lists Serverpod modules in config/generator.yaml.
+Prefer: dart run riverpod_for_serverpod_generator generate
+copy_ref_endpoints only copies this server package's build_runner output.
+''';
+
+/// Hint when [copy_ref_endpoints] is run on a project that lists modules.
+String? generatePreferredWhenModulesHint(Directory serverRoot) {
+  final config = tryLoadServerpodGeneratorConfig(serverRoot);
+  if (config == null || config.modules.isEmpty) return null;
+  return generatePreferredWhenModulesMessage;
+}
+
 String? _string(Object? value) {
   if (value == null) return null;
   final text = value.toString().trim();

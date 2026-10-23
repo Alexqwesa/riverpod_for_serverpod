@@ -30,6 +30,7 @@ Shipped in v3.0.0 / unreleased tree:
 - Milestone A2 cross-module invalidation:
   - bare name = same project/module; `project:` / `module:<nickname>:`
   - unknown, malformed, and unknown-nickname refs fail and name the source method
+- Milestone A3 documented generate workflow (`3.1.0`)
 
 `copy_ref_endpoints` is still required if you use `build_runner`. `generate`
 writes the root client file directly.
@@ -95,7 +96,7 @@ packages are scanned.
 
 **Tests:** plan tests J, K, plus unknown-target / malformed-ref failures.
 
-### Milestone A3 — Documented generate workflow
+### Milestone A3 — Documented generate workflow (done)
 
 **Goal:** module projects have one recommended command. Single-package
 `build_runner` still works.
@@ -226,7 +227,7 @@ Do not start these until A1–A3 and B1–B2 are stable:
 ```text
 A1 types/imports
   → A2 cross-module invalidation
-  → A3 README / 3.1.0 (or 4.0.0)
+  → A3 README / 3.1.0 (done)
 B1 can start in parallel with A2
 B2 after B1
 B3 after B2 (idField check can ship with A1 if cheap)

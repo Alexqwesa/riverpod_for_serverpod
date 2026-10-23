@@ -17,6 +17,18 @@ void main() {
     if (await root.exists()) await root.delete(recursive: true);
   });
 
+  test('--help documents --check and default output', () async {
+    final stdout = StringBuffer();
+    final code = await runGenerateCommand(
+      ['--help'],
+      stdout: stdout,
+      stderr: StringBuffer(),
+    );
+    expect(code, 0);
+    expect(stdout.toString(), contains('--check'));
+    expect(stdout.toString(), contains('lib/ref_endpoints.dart'));
+  });
+
   test('single-package project writes RefUserEndpoint calling client.user',
       () async {
     final layout = await _MiniProject.create(
@@ -92,6 +104,23 @@ void main() {
     expect(
       result.source,
       contains('ref.watch(clientProvider).modules.auth.user.syncUsers()'),
+    );
+  });
+
+  test('resolves a module from a file URI outside the project tree', () async {
+    final layout = await _MiniProject.create(
+      root,
+      identityServerRelativePath: 'pub-cache/identity_server-1.0.0',
+    );
+    expect(layout.identityServer.path, contains('pub-cache'));
+    final result = await generateRiverpodEndpoints(
+      GenerateOptions(serverDir: layout.serverDir),
+    );
+    expect(result.exitCode, 0);
+    expect(result.source, contains('abstract class RefIdentityUserEndpoint'));
+    expect(
+      result.source,
+      contains('ref.watch(clientProvider).modules.identity.user.syncUsers()'),
     );
   });
 
@@ -454,13 +483,14 @@ class _MiniProject {
     bool includeCollisionModule = false,
     String identityNickname = 'identity',
     String clientRelativePath = '../app_client',
+    String identityServerRelativePath = 'modules/identity_server',
   }) async {
     final serverDir = Directory(p.join(root.path, 'app_server'));
     final clientDir = clientRelativePath == '../app_client'
         ? Directory(p.join(root.path, 'app_client'))
         : Directory(p.join(root.path, 'clients', 'mobile_api'));
     final identityServer =
-        Directory(p.join(root.path, 'modules', 'identity_server'));
+        Directory(p.join(root.path, identityServerRelativePath));
     final reportingServer =
         Directory(p.join(root.path, 'modules', 'reporting_server'));
     final collisionServer =

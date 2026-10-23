@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:riverpod_for_serverpod_generator/src/discovery/serverpod_config.dart';
 import 'package:riverpod_for_serverpod_generator/src/ensure_dependencies.dart';
 import 'package:riverpod_for_serverpod_generator/src/serverpod_packages.dart';
 import 'package:yaml/yaml.dart';
@@ -19,9 +20,15 @@ Future<void> main(List<String> args) async {
   final pubspec = loadYaml(await pubspecFile.readAsString()) as YamlMap;
   final serverPackageName = (pubspec['name'] as String?)?.trim();
   if (serverPackageName == null || serverPackageName.isEmpty) {
-    stderr.writeln('Unable to determine server package name from pubspec.yaml.');
+    stderr
+        .writeln('Unable to determine server package name from pubspec.yaml.');
     exitCode = 1;
     return;
+  }
+
+  final generateHint = generatePreferredWhenModulesHint(serverDir);
+  if (generateHint != null) {
+    stdout.write(generateHint);
   }
 
   if (ensureDeps) {
@@ -47,7 +54,8 @@ Future<void> main(List<String> args) async {
     p.join(serverDir.path, 'lib', 'src', 'generated', 'ref_endpoints.dart'),
   );
   final targetFile = File(
-    p.join(serverDir.parent.path, clientPackageName, 'lib', 'ref_endpoints.dart'),
+    p.join(
+        serverDir.parent.path, clientPackageName, 'lib', 'ref_endpoints.dart'),
   );
 
   if (!await sourceFile.exists()) {

@@ -1,12 +1,13 @@
 # riverpod_for_serverpod_generator
 
-Build-runner generator that creates Riverpod providers for Serverpod endpoint
-methods.
+Generates Riverpod providers for Serverpod endpoint methods.
 
-It scans server endpoint classes, then writes
-`lib/src/generated/ref_endpoints.dart` in the server package. Host projects
-usually copy that generated file into their `*_client` package as
-`lib/ref_endpoints.dart`.
+- **Single-package Serverpod project** (one `*_server`, no Serverpod modules):
+  `build_runner` writes `lib/src/generated/ref_endpoints.dart` in the server
+  package; copy that file into the `*_client` package as `lib/ref_endpoints.dart`.
+- **Root Serverpod project with modules:** run `generate` from the root
+  `*_server` package. It writes one file into the root client
+  (`lib/ref_endpoints.dart`) covering root and module endpoints.
 
 ## Compatibility
 
@@ -42,6 +43,88 @@ package: `*_flutter` first, then `*_client`, then the server pubspec.
 - `@RefInvalidate([...])` (legacy; prefer `MutationCommand.invalidate`)
 - `@DoNotGenerate()`
 
+## Workflows
+
+### Single-package Serverpod project
+
+One `*_server` package, no Serverpod modules. From that server package:
+
+```bash
+dart run build_runner build --delete-conflicting-outputs
+dart run riverpod_for_serverpod_generator:copy_ref_endpoints
+```
+
+`copy_ref_endpoints` also fills missing dependencies across server / client /
+Flutter by default. Use `--no-ensure-deps` to skip that.
+
+### Project with Serverpod modules
+
+Run from the **root** Serverpod server package (the one with
+`config/generator.yaml`):
+
+```bash
+dart run riverpod_for_serverpod_generator generate
+```
+
+That command:
+
+1. Reads `config/generator.yaml` (`client_package_path` and `modules`)
+2. Resolves module roots from `.dart_tool/package_config.json`
+   (path, Git, and hosted dependencies all work after `dart pub get`)
+3. Scans root + module endpoints
+4. Writes one library into the root client, defaulting to
+   `lib/ref_endpoints.dart`
+
+CI (compare, do not write):
+
+```bash
+dart run riverpod_for_serverpod_generator generate --check
+```
+
+Other options: `--output <path>` (relative to the root client), `--verbose`,
+`--help`.
+
+`build_runner` + `copy_ref_endpoints` still work for a single package. They do
+not scan modules. If `config/generator.yaml` lists modules, prefer `generate`.
+
+## Generated names and RPC
+
+```text
+root UserEndpoint
+  RefUserEndpoint
+  client.user.list()
+
+identity module UserEndpoint (nickname: identity)
+  RefIdentityUserEndpoint
+  client.modules.identity.user.list()
+```
+
+The nickname comes from `config/generator.yaml`, not from the Dart package
+name.
+
+## Invalidation references
+
+A bare name is the same project or module as the annotated method:
+
+```dart
+@RefInvalidate(['UserEndpoint'])
+```
+
+Inside the identity module that is `RefIdentityUserEndpoint`, not the root
+`RefUserEndpoint`.
+
+Cross-package refs must be explicit:
+
+```dart
+@RefInvalidate([
+  'project:UserEndpoint',
+  'module:identity:UserEndpoint',
+])
+```
+
+Unknown, malformed, or unknown-nickname targets fail generation and name the
+source method.
+
 ## Serverpod trio setup
 
 ### Server (`*_server`)
@@ -52,7 +135,7 @@ dependencies:
 
 dev_dependencies:
   build_runner: ^2.5.0
-  riverpod_for_serverpod_generator: ^3.0.0
+  riverpod_for_serverpod_generator: ^3.1.0
 ```
 
 Annotate endpoint methods:
@@ -84,15 +167,7 @@ class AdminEndpoint extends Endpoint {
 }
 ```
 
-Generate and copy into the client:
-
-```bash
-dart run build_runner build --delete-conflicting-outputs
-dart run riverpod_for_serverpod_generator:copy_ref_endpoints
-```
-
-`copy_ref_endpoints` also fills missing dependencies across server / client /
-Flutter by default. Use `--no-ensure-deps` to skip that.
+Then generate (single-package vs modules: see [Workflows](#workflows)).
 
 Committed goldens for the example live at:
 

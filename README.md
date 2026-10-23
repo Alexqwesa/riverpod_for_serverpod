@@ -5,11 +5,16 @@ Generate Riverpod providers for Serverpod endpoint methods.
 This repository contains four Dart packages:
 
 - `riverpod_for_serverpod_annotation`: annotations you add to Serverpod endpoints.
-- `riverpod_for_serverpod_generator`: a `build_runner` builder that generates Riverpod providers.
+- `riverpod_for_serverpod_generator`: generates Riverpod providers (`build_runner` for a single-package Serverpod project, `generate` when the root server has Serverpod modules).
 - `riverpod_for_serverpod_runtime`: cache primitives used by generated providers.
 - `riverpod_for_serverpod_hive_storage`: optional Hive storage adapter.
 
-The generated file is written to `lib/src/generated/ref_endpoints.dart` in the server package. Most apps copy that generated file into the matching `*_client` package as `lib/ref_endpoints.dart`.
+For a single-package Serverpod project (one `*_server`, no Serverpod modules)
+the generated file is written to `lib/src/generated/ref_endpoints.dart` in the
+server package and copied into the matching `*_client` package as
+`lib/ref_endpoints.dart`. If the root server lists modules in
+`config/generator.yaml`, run `generate` from that root server package instead;
+that writes the root client file directly.
 
 ## Why
 
@@ -177,7 +182,7 @@ Serverpod projects are three packages. Dependencies belong in different places:
 
 | Package | Role |
 |---|---|
-| `*_server` | Annotate endpoints; run `build_runner` + copy script |
+| `*_server` | Annotate endpoints; run `build_runner` + copy, or `generate` when using modules |
 | `*_client` | Owns generated `ref_endpoints.dart` (Riverpod code compiles here) |
 | `*_flutter` | App UI; `flutter_riverpod` + optional Hive storage |
 
@@ -189,7 +194,7 @@ dependencies:
 
 dev_dependencies:
   build_runner: ^2.5.0
-  riverpod_for_serverpod_generator: ^3.0.0
+  riverpod_for_serverpod_generator: ^3.1.0
 ```
 
 Keep Serverpod’s usual analyzer exclude so the intermediate generated file is
@@ -248,7 +253,8 @@ or Flutter package (`auto_apply: dependents` would try to run it there).
 
 ### Generate
 
-From the server package:
+**Single-package Serverpod project** (one `*_server`, no modules), from the
+server package:
 
 ```bash
 dart run build_runner build --delete-conflicting-outputs
@@ -261,6 +267,19 @@ sibling `*_client` package as `lib/ref_endpoints.dart`, and by default **fills
 missing trio dependencies** (annotation/generator on server, riverpod+runtime
 on client, `flutter_riverpod` on Flutter) plus a client `export` when needed.
 Pass `--no-ensure-deps` to only copy.
+
+**Project with Serverpod modules**, from the root server package:
+
+```bash
+dart run riverpod_for_serverpod_generator generate
+```
+
+Writes one `lib/ref_endpoints.dart` into the root client (root + module
+endpoints). For CI, `generate --check` exits non-zero if that file is stale.
+
+See `riverpod_for_serverpod_generator/README.md` for naming
+(`RefUserEndpoint` vs `RefIdentityUserEndpoint`),
+`client` vs `client.modules.<nickname>`, and `@RefInvalidate` grammar.
 
 No project-level `build.yaml` is required. The builder auto-applies to packages
 that depend on `riverpod_for_serverpod_generator`, then only writes output when

@@ -74,6 +74,28 @@ dependencies:
     expect(second.stdout.toString(), contains('already up to date'));
   });
 
+  test('prints generate hint when generator.yaml lists modules', () async {
+    final yaml = File(p.join(serverDir.path, 'config', 'generator.yaml'));
+    await yaml.parent.create(recursive: true);
+    await yaml.writeAsString('''
+type: server
+client_package_path: ../demo_client
+modules:
+  identity:
+    nickname: identity
+''');
+    final result = await Process.run(
+      Platform.resolvedExecutable,
+      [scriptPath, '--no-ensure-deps'],
+      workingDirectory: serverDir.path,
+    );
+    expect(result.exitCode, 0, reason: result.stderr.toString());
+    expect(
+      result.stdout.toString(),
+      contains('dart run riverpod_for_serverpod_generator generate'),
+    );
+  });
+
   test('fails clearly when generated source is missing', () async {
     await sourceFile.delete();
     final result = await Process.run(

@@ -29,6 +29,32 @@ modules:
     expect(config.modules[1].nickname, 'reports');
   });
 
+  test('hints that generate is preferred when modules are listed', () {
+    final dir = Directory.systemTemp.createTempSync('rfs_hint_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    expect(generatePreferredWhenModulesHint(dir), isNull);
+
+    final file = File(p.join(dir.path, 'config', 'generator.yaml'));
+    file.parent.createSync();
+    file.writeAsStringSync('''
+type: server
+client_package_path: ../app_client
+''');
+    expect(generatePreferredWhenModulesHint(dir), isNull);
+
+    file.writeAsStringSync('''
+type: server
+client_package_path: ../app_client
+modules:
+  identity:
+    nickname: identity
+''');
+    expect(
+      generatePreferredWhenModulesHint(dir),
+      contains('dart run riverpod_for_serverpod_generator generate'),
+    );
+  });
+
   test('normalizes Windows relative client_package_path', () {
     final windows = p.Context(style: p.Style.windows);
     expect(
