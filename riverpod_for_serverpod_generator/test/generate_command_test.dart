@@ -276,6 +276,37 @@ class UserEndpoint extends Endpoint {
     );
   });
 
+  test('cross-module invalidation uses module:nickname:Endpoint', () async {
+    final layout = await _MiniProject.create(root);
+    await File(
+      p.join(layout.serverDir.path, 'lib', 'src', 'root_endpoint.dart'),
+    ).writeAsString('''
+class RootEndpoint extends Endpoint {
+  @RefInvalidate(['module:identity:UserEndpoint'])
+  Future<String> foo(Session session) async => 'ok';
+}
+
+class UserEndpoint extends Endpoint {
+  Future<List<String>> list(Session session) async => [];
+}
+''');
+    final result = await generateRiverpodEndpoints(
+      GenerateOptions(serverDir: layout.serverDir),
+    );
+    expect(result.exitCode, 0);
+    expect(
+      result.source,
+      contains('''
+  static void invalidateAfterFoo(
+    Reader read,
+    ProviderInvalidator invalidate,
+  ) {
+    RefRootEndpoint.updateAll(read);
+    RefIdentityUserEndpoint.updateAll(read);
+  }'''),
+    );
+  });
+
   test('same-scope invalidation uses the module generated class', () async {
     final layout = await _MiniProject.create(root);
     await File(
@@ -307,6 +338,97 @@ class UserEndpoint extends Endpoint {
         contains('''
     RefUserEndpoint.updateAll(read);
     RefIdentityUserEndpoint.updateAll(read);'''),
+      ),
+    );
+  });
+
+  test('unknown invalidation target names the source method', () async {
+    final layout = await _MiniProject.create(root);
+    await File(
+      p.join(layout.identityServer.path, 'lib', 'src', 'user_endpoint.dart'),
+    ).writeAsString('''
+class UserEndpoint extends Endpoint {
+  @RefInvalidate(['MissingEndpoint'])
+  Future<void> syncUsers(Session session) async {}
+}
+''');
+    expect(
+      () => generateRiverpodEndpoints(
+        GenerateOptions(serverDir: layout.serverDir),
+      ),
+      throwsA(
+        isA<GeneratorException>()
+            .having((e) => e.message, 'message', contains('MissingEndpoint'))
+            .having(
+              (e) => e.message,
+              'message',
+              contains('identity:UserEndpoint.syncUsers'),
+            ),
+      ),
+    );
+  });
+
+  test('unknown module nickname fails generation', () async {
+    final layout = await _MiniProject.create(root);
+    await File(
+      p.join(layout.serverDir.path, 'lib', 'src', 'root_endpoint.dart'),
+    ).writeAsString('''
+class RootEndpoint extends Endpoint {
+  @RefInvalidate(['module:nope:UserEndpoint'])
+  Future<String> foo(Session session) async => 'ok';
+}
+''');
+    expect(
+      () => generateRiverpodEndpoints(
+        GenerateOptions(serverDir: layout.serverDir),
+      ),
+      throwsA(
+        isA<GeneratorException>()
+            .having(
+              (e) => e.message,
+              'message',
+              contains('module:nope:UserEndpoint'),
+            )
+            .having(
+              (e) => e.message,
+              'message',
+              contains('Unknown module nickname: nope'),
+            )
+            .having(
+              (e) => e.message,
+              'message',
+              contains('RootEndpoint.foo'),
+            ),
+      ),
+    );
+  });
+
+  test('malformed invalidation target fails generation', () async {
+    final layout = await _MiniProject.create(root);
+    await File(
+      p.join(layout.serverDir.path, 'lib', 'src', 'root_endpoint.dart'),
+    ).writeAsString('''
+class RootEndpoint extends Endpoint {
+  @RefInvalidate(['module:identity'])
+  Future<String> foo(Session session) async => 'ok';
+}
+''');
+    expect(
+      () => generateRiverpodEndpoints(
+        GenerateOptions(serverDir: layout.serverDir),
+      ),
+      throwsA(
+        isA<GeneratorException>()
+            .having(
+              (e) => e.message,
+              'message',
+              contains('Malformed @RefInvalidate target'),
+            )
+            .having(
+              (e) => e.message,
+              'message',
+              contains('RootEndpoint.foo'),
+            ),
       ),
     );
   });

@@ -27,6 +27,9 @@ Shipped in v3.0.0 / unreleased tree:
   - `GeneratedType` from endpoint AST imports
   - public `package:<name>/<name>.dart` (root protocol stays `src/protocol/protocol.dart`)
   - import aliases only when two packages share a type name
+- Milestone A2 cross-module invalidation:
+  - bare name = same project/module; `project:` / `module:<nickname>:`
+  - unknown, malformed, and unknown-nickname refs fail and name the source method
 
 `copy_ref_endpoints` is still required if you use `build_runner`. `generate`
 writes the root client file directly.
@@ -71,7 +74,7 @@ the root client, a module client, or a Serverpod shared package.
 
 **Tests:** plan tests L, M; keep selector_demo codegen e2e green.
 
-### Milestone A2 — Cross-module invalidation
+### Milestone A2 — Cross-module invalidation (done)
 
 **Goal:** invalidation targets are logical endpoint IDs, resolved after all
 packages are scanned.

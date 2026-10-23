@@ -73,89 +73,145 @@ class _BoundEndpoint {
   final EndpointMeta endpoint;
 }
 
-_BoundEndpoint? _findEndpoint({
+List<_BoundEndpoint> _matchingEndpoints({
   required ParsedEndpointReference parsed,
   required EndpointSource currentSource,
   required List<EndpointSource> allSources,
 }) {
-  Iterable<_BoundEndpoint> matches(
-    bool Function(EndpointSource, EndpointMeta) test,
-  ) sync* {
-    for (final source in allSources) {
-      for (final endpoint in source.endpoints) {
-        if (test(source, endpoint)) {
-          yield _BoundEndpoint(source, endpoint);
-        }
-      }
-    }
-  }
-
   if (parsed.isSameScope) {
-    for (final endpoint in currentSource.endpoints) {
-      if (endpoint.name == parsed.endpoint) {
-        return _BoundEndpoint(currentSource, endpoint);
-      }
-    }
-    return null;
+    return [
+      for (final endpoint in currentSource.endpoints)
+        if (endpoint.name == parsed.endpoint)
+          _BoundEndpoint(currentSource, endpoint),
+    ];
   }
   if (parsed.isProject) {
-    final found = matches(
-      (source, endpoint) =>
-          source.kind == EndpointOwnerKind.project &&
-          endpoint.name == parsed.endpoint,
-    ).toList();
-    return found.length == 1 ? found.single : null;
+    return [
+      for (final source in allSources)
+        if (source.kind == EndpointOwnerKind.project)
+          for (final endpoint in source.endpoints)
+            if (endpoint.name == parsed.endpoint)
+              _BoundEndpoint(source, endpoint),
+    ];
   }
-  final found = matches(
-    (source, endpoint) =>
-        source.kind == EndpointOwnerKind.module &&
-        source.moduleNickname == parsed.moduleNickname &&
-        endpoint.name == parsed.endpoint,
-  ).toList();
-  return found.length == 1 ? found.single : null;
+  return [
+    for (final source in allSources)
+      if (source.kind == EndpointOwnerKind.module &&
+          source.moduleNickname == parsed.moduleNickname)
+        for (final endpoint in source.endpoints)
+          if (endpoint.name == parsed.endpoint)
+            _BoundEndpoint(source, endpoint),
+  ];
+}
+
+Set<String> _moduleNicknames(List<EndpointSource> sources) {
+  return {
+    for (final source in sources)
+      if (source.kind == EndpointOwnerKind.module &&
+          source.moduleNickname != null &&
+          source.moduleNickname!.trim().isNotEmpty)
+        source.moduleNickname!.trim(),
+  };
+}
+
+String invalidateReferencedFrom({
+  required EndpointSource source,
+  required EndpointMeta endpoint,
+  required String methodName,
+}) {
+  final nickname = source.moduleNickname?.trim();
+  if (nickname != null && nickname.isNotEmpty) {
+    return '$nickname:${endpoint.name}.$methodName';
+  }
+  return '${endpoint.name}.$methodName';
+}
+
+String unknownInvalidateTargetMessage({
+  required String raw,
+  required String from,
+  String? detail,
+}) {
+  final detailBlock = detail == null ? '' : '\n\n$detail';
+  return 'Unknown @RefInvalidate target:\n\n  $raw\n\n'
+      'Referenced from:\n  $from$detailBlock';
 }
 
 /// Resolves a `@RefInvalidate` target to a generated class name.
 ///
-/// Unknown or malformed references fall back to the legacy `Ref` prefix so
-/// existing single-package output stays compatible.
+/// Logical refs are stored at scan time and resolved here, after every
+/// package has been discovered. Missing, malformed, or ambiguous targets fail.
 String resolveInvalidateTarget({
   required String raw,
   required EndpointSource currentSource,
+  required EndpointMeta currentEndpoint,
+  required String currentMethodName,
   required List<EndpointSource> allSources,
 }) {
+  final from = invalidateReferencedFrom(
+    source: currentSource,
+    endpoint: currentEndpoint,
+    methodName: currentMethodName,
+  );
+  final ParsedEndpointReference parsed;
   try {
-    final parsed = parseEndpointReference(raw);
-    final match = _findEndpoint(
-      parsed: parsed,
-      currentSource: currentSource,
-      allSources: allSources,
-    );
-    if (match != null) {
-      return generatedEndpointProviderName(match.source, match.endpoint);
-    }
-    if (!parsed.isSameScope) {
-      final from = currentSource.moduleNickname == null
-          ? 'project:${currentSource.serverPackage}'
-          : 'module:${currentSource.moduleNickname}';
+    parsed = parseEndpointReference(raw);
+  } on GeneratorException catch (e) {
+    throw GeneratorException('${e.message}\n\nReferenced from:\n  $from');
+  }
+
+  if (!parsed.isSameScope &&
+      !parsed.isProject &&
+      parsed.moduleNickname != null) {
+    final nicknames = _moduleNicknames(allSources);
+    if (!nicknames.contains(parsed.moduleNickname)) {
       throw GeneratorException(
-        'Unknown @RefInvalidate target:\n\n  $raw\n\nReferenced from:\n  $from',
+        unknownInvalidateTargetMessage(
+          raw: raw,
+          from: from,
+          detail: 'Unknown module nickname: ${parsed.moduleNickname}.',
+        ),
       );
     }
-  } on GeneratorException {
-    rethrow;
-  } catch (_) {
-    // Fall through to legacy prefixing.
   }
-  var value = raw.trim();
-  if (value.isEmpty) return value;
-  if (!value.startsWith('Ref')) value = 'Ref$value';
-  return value;
+
+  final found = _matchingEndpoints(
+    parsed: parsed,
+    currentSource: currentSource,
+    allSources: allSources,
+  );
+  if (found.length == 1) {
+    return generatedEndpointProviderName(
+        found.single.source, found.single.endpoint);
+  }
+  if (found.length > 1) {
+    final sources = found
+        .map((match) =>
+            '  ${match.source.serverPackage}: ${match.endpoint.name}')
+        .join('\n');
+    throw GeneratorException(
+      unknownInvalidateTargetMessage(
+        raw: raw,
+        from: from,
+        detail: 'Ambiguous endpoint reference:\n$sources',
+      ),
+    );
+  }
+
+  final hint = parsed.isSameScope
+      ? 'A bare name is resolved in the same project/module. '
+          'Use project:<Endpoint> or module:<nickname>:<Endpoint> '
+          'for a different package.'
+      : null;
+  throw GeneratorException(
+    unknownInvalidateTargetMessage(raw: raw, from: from, detail: hint),
+  );
 }
 
 List<String> resolveInvalidateTargets({
   required Iterable<String> targets,
   required EndpointSource currentSource,
+  required EndpointMeta currentEndpoint,
+  required String currentMethodName,
   required List<EndpointSource> allSources,
 }) {
   final normalized = <String>{};
@@ -166,6 +222,8 @@ List<String> resolveInvalidateTargets({
       resolveInvalidateTarget(
         raw: value,
         currentSource: currentSource,
+        currentEndpoint: currentEndpoint,
+        currentMethodName: currentMethodName,
         allSources: allSources,
       ),
     );
@@ -206,6 +264,8 @@ EndpointSource bindEndpointSource(
                     resolveInvalidateTargets(
                       targets: method.invalidateTargets,
                       currentSource: source,
+                      currentEndpoint: endpoint,
+                      currentMethodName: method.name,
                       allSources: sources,
                     ),
                   ),
