@@ -3,6 +3,7 @@ import 'dart:io' show Directory, File;
 
 import 'package:path/path.dart' as p;
 import 'package:riverpod_for_serverpod_generator/src/analyzer/endpoint_scanner.dart';
+import 'package:riverpod_for_serverpod_generator/src/analyzer/protocol_model_fields.dart';
 import 'package:riverpod_for_serverpod_generator/src/diagnostics.dart';
 import 'package:riverpod_for_serverpod_generator/src/discovery/generator_exception.dart';
 import 'package:riverpod_for_serverpod_generator/src/discovery/paths.dart';
@@ -110,8 +111,10 @@ Future<GenerateResult> generateRiverpodEndpoints(
   final moduleSources = <EndpointSource>[];
   final moduleSummaries =
       <(String nickname, String packageName, int endpointCount)>[];
+  final packageRoots = <Directory>[project.serverRoot];
   for (final module in project.modules) {
     final serverRoot = Directory(moduleServerRootPath(module));
+    packageRoots.add(serverRoot);
     final endpoints = await scanEndpoints(packageRoot: serverRoot);
     moduleSources.add(
       EndpointSource(
@@ -141,11 +144,20 @@ Future<GenerateResult> generateRiverpodEndpoints(
   final manifest = buildManifestFromEndpoints([
     for (final source in bound) ...source.endpoints,
   ]);
-  for (final diagnostic in validateEndpointManifest(manifest)) {
+  final protocolFields = mergeProtocolModelFields([
+    for (final root in packageRoots) await readProtocolModelFields(root),
+  ]);
+  final warnings = StringBuffer();
+  for (final diagnostic in validateEndpointManifest(
+    manifest,
+    protocolFields: protocolFields,
+  )) {
     if (diagnostic.severity == ManifestDiagnosticSeverity.error) {
       throw GeneratorException(diagnostic.displayMessage);
     }
+    warnings.writeln(diagnostic.displayMessage);
   }
+  final warningText = warnings.toString();
 
   final serverPubspecYaml = await File(
     p.join(project.serverRoot.path, 'pubspec.yaml'),
@@ -197,7 +209,8 @@ Future<GenerateResult> generateRiverpodEndpoints(
         outputFile: outputFile,
         summary: summary,
         stdout: stdout.toString(),
-        stderr: 'Generated file is missing: ${outputFile.path}\n',
+        stderr: '$warningText'
+            'Generated file is missing: ${outputFile.path}\n',
       );
     }
     final existing = _normalizeNewlines(await outputFile.readAsString());
@@ -208,7 +221,8 @@ Future<GenerateResult> generateRiverpodEndpoints(
         outputFile: outputFile,
         summary: summary,
         stdout: stdout.toString(),
-        stderr: 'Generated file is stale: ${outputFile.path}\n',
+        stderr: '$warningText'
+            'Generated file is stale: ${outputFile.path}\n',
       );
     }
     stdout.writeln('Generated file is up to date: ${outputFile.path}');
@@ -218,6 +232,7 @@ Future<GenerateResult> generateRiverpodEndpoints(
       outputFile: outputFile,
       summary: summary,
       stdout: stdout.toString(),
+      stderr: warningText,
     );
   }
 
@@ -230,6 +245,7 @@ Future<GenerateResult> generateRiverpodEndpoints(
     outputFile: outputFile,
     summary: summary,
     stdout: stdout.toString(),
+    stderr: warningText,
   );
 }
 

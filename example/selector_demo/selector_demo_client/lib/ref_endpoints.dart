@@ -109,7 +109,7 @@ const generatedEndpointManifest = EndpointManifest(
           mutationCommand: MutationCommandInfo(
             affects: "SelectionSnapshot",
             idArg: "parentId",
-            idField: "id",
+            idField: "parentId",
             byIdMethod: null,
             invalidate: [
               InvalidateInfo(

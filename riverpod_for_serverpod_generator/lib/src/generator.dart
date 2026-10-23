@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:build/build.dart';
 import 'package:glob/glob.dart';
 import 'package:riverpod_for_serverpod_generator/src/analyzer/endpoint_scanner.dart';
+import 'package:riverpod_for_serverpod_generator/src/analyzer/protocol_model_fields.dart';
 import 'package:riverpod_for_serverpod_generator/src/diagnostics.dart';
 import 'package:riverpod_for_serverpod_generator/src/discovery/paths.dart';
 import 'package:riverpod_for_serverpod_generator/src/discovery/serverpod_config.dart';
@@ -69,7 +70,11 @@ class RefEndpointBuilder implements Builder {
     );
 
     final manifest = buildManifestFromEndpoints(source.endpoints);
-    for (final diagnostic in validateEndpointManifest(manifest)) {
+    final protocolFields = await readProtocolModelFields(serverDir);
+    for (final diagnostic in validateEndpointManifest(
+      manifest,
+      protocolFields: protocolFields,
+    )) {
       final message = diagnostic.displayMessage;
       switch (diagnostic.severity) {
         case ManifestDiagnosticSeverity.warning:

@@ -4,32 +4,22 @@
     <option name="autoReloadType" value="NONE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="eeea534f-94a0-4223-a3fb-d20831381ce9" name="Changes" comment="CacheDataKind: `shared` / `userPrivate` / `encrypted`">
-      <change afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/test/cache_session_menu_test.dart" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/lib/src/cache/generated_cache_session.dart" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/test/generated_cache_session_test.dart" afterDir="false" />
+    <list default="true" id="eeea534f-94a0-4223-a3fb-d20831381ce9" name="Changes" comment="GeneratedCacheSession: sign-in binds `user/$id`; logout unbinds both per-user stores,">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/current_plan.md" beforeDir="false" afterPath="$PROJECT_DIR$/current_plan.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/analysis_options.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/analysis_options.yaml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/lib/main.dart" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/lib/main.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/linux/flutter/generated_plugin_registrant.cc" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/linux/flutter/generated_plugin_registrant.cc" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/linux/flutter/generated_plugin_registrant.h" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/linux/flutter/generated_plugin_registrant.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/linux/flutter/generated_plugins.cmake" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/linux/flutter/generated_plugins.cmake" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/macos/Flutter/GeneratedPluginRegistrant.swift" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/macos/Flutter/GeneratedPluginRegistrant.swift" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/windows/flutter/generated_plugin_registrant.cc" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/windows/flutter/generated_plugin_registrant.cc" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/windows/flutter/generated_plugin_registrant.h" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/windows/flutter/generated_plugin_registrant.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/windows/flutter/generated_plugins.cmake" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_flutter/windows/flutter/generated_plugins.cmake" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_hive_storage/CHANGELOG.md" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_hive_storage/CHANGELOG.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_client/lib/ref_endpoints.dart" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_client/lib/ref_endpoints.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_server/lib/src/generated/ref_endpoints.dart" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_server/lib/src/generated/ref_endpoints.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_server/lib/src/selector/selector_endpoint.dart" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_server/lib/src/selector/selector_endpoint.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/cli/generate_command.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/cli/generate_command.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/diagnostics.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/diagnostics.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/generator.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/generator.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/diagnostics_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/diagnostics_test.dart" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_hive_storage/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_hive_storage/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_hive_storage/lib/src/hive_generated_key_value_storage.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_hive_storage/lib/src/hive_generated_key_value_storage.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_hive_storage/lib/src/open_hive_generated_cache_storage.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_hive_storage/lib/src/open_hive_generated_cache_storage.dart" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_hive_storage/test/open_hive_generated_cache_storage_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_hive_storage/test/open_hive_generated_cache_storage_test.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/CHANGELOG.md" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/CHANGELOG.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/lib/riverpod_for_serverpod_runtime.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/lib/riverpod_for_serverpod_runtime.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/lib/src/cache/generated_key_value_storage.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/lib/src/cache/generated_key_value_storage.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/lib/src/cache/generated_user_cache.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/lib/src/cache/generated_user_cache.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/lib/src/cache/generated_cache_session.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/lib/src/cache/generated_cache_session.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/test/generated_cache_session_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_runtime/test/generated_cache_session_test.dart" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -130,14 +120,6 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1776430508006</updated>
-    </task>
-    <task id="LOCAL-00016" summary="JsonGeneratedCacheStorage and others">
-      <option name="closed" value="true" />
-      <created>1778159913461</created>
-      <option name="number" value="00016" />
-      <option name="presentableId" value="LOCAL-00016" />
-      <option name="project" value="LOCAL" />
-      <updated>1778159913461</updated>
     </task>
     <task id="LOCAL-00017" summary="riverpod_for_serverpod_hive_storage">
       <option name="closed" value="true" />
@@ -523,7 +505,15 @@
       <option name="project" value="LOCAL" />
       <updated>1792761033805</updated>
     </task>
-    <option name="localTasksCounter" value="65" />
+    <task id="LOCAL-00065" summary="GeneratedCacheSession: sign-in binds `user/$id`; logout unbinds both per-user stores,">
+      <option name="closed" value="true" />
+      <created>1792763996026</created>
+      <option name="number" value="00065" />
+      <option name="presentableId" value="LOCAL-00065" />
+      <option name="project" value="LOCAL" />
+      <updated>1792763996026</updated>
+    </task>
+    <option name="localTasksCounter" value="66" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -550,7 +540,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value=" clear refresh warnings after successful remote refresh" />
     <MESSAGE value="mutation commands + sync/retry" />
     <MESSAGE value="selector_demo_client" />
     <MESSAGE value="annotations docs" />
@@ -575,6 +564,7 @@
     <MESSAGE value="docs: generate workflow,v3.1.0" />
     <MESSAGE value="Added openHiveSecureGeneratedKeyValueStorage / openHiveSecureGeneratedCacheStorage" />
     <MESSAGE value="CacheDataKind: `shared` / `userPrivate` / `encrypted`" />
-    <option name="LAST_COMMIT_MESSAGE" value="CacheDataKind: `shared` / `userPrivate` / `encrypted`" />
+    <MESSAGE value="GeneratedCacheSession: sign-in binds `user/$id`; logout unbinds both per-user stores," />
+    <option name="LAST_COMMIT_MESSAGE" value="GeneratedCacheSession: sign-in binds `user/$id`; logout unbinds both per-user stores," />
   </component>
 </project>

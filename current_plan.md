@@ -36,8 +36,13 @@ Shipped in v3.0.0 / unreleased tree:
 - Milestone B1.1 `CacheDataKind`: `shared` / `userPrivate` / `encrypted`
   are separate stores. `secure: true` is removed (no alias).
 - Milestone B2 `GeneratedCacheSession`: sign-in binds `user/$id`; logout
-  unbinds both per-user stores, drops retry persistence, keeps shared
-  catalog. Selector demo has a fake A/B/sign-out menu.
+  unbinds both per-user stores, drops retry persistence, closes boxes the
+  per-user Hive openers registered, and keeps the shared catalog. Selector
+  demo has a fake A/B/sign-out menu.
+- Milestone B3 what not to cache: README states shared / userPrivate /
+  encrypted / do-not-cache. `cached_secret` warns on secret-like cached
+  query names. `missing_id_field` fails generation when `idField` is absent
+  from a known protocol model.
 
 `copy_ref_endpoints` is still required if you use `build_runner`. `generate`
 writes the root client file directly.
@@ -247,7 +252,7 @@ token.
 - User switch does not show the previous user's cached lists
 - Shared catalog still hits after logout
 
-### Milestone B3 — What not to cache
+### Milestone B3 — What not to cache (done)
 
 **Goal:** secrets never enter `@CachedQuery` or `ref.cacheFor` entity storage.
 
@@ -259,6 +264,12 @@ token.
   (keep this heuristic conservative; false positives are worse than silence)
 - `idField` exists on the protocol model (static check; listed as open in
   `implementation_plan.md`)
+
+Shipped: root README table; warning `cached_secret` (whole words only:
+password, token, totp/otp, session+cookie, recovery+code, api+key; a bare
+`Session` or `User` is silent); error `missing_id_field` from `*.spy.yaml`
+fields plus `extends`. Unknown classes stay silent. CLI prints warnings and
+throws on the error. `build_runner` logs both.
 
 **Accept when:**
 
@@ -325,7 +336,7 @@ A1 types/imports
 B1 can start in parallel with A2
 B1.1 CacheDataKind (done)
 B2 login/logout (done)
-B3 after B2 (idField check can ship with A1 if cheap)
+B3 what not to cache (done)
 B4 stale-sync warning after B2 (optional, opt-in)
 ```
 

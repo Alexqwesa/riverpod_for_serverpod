@@ -31,6 +31,7 @@ class SelectorEndpoint extends Endpoint {
   @MutationCommand(
     affects: SelectionSnapshot,
     idArg: 'parentId',
+    idField: 'parentId',
     idempotent: true,
     refetch: RefetchPolicy.none,
     invalidate: [

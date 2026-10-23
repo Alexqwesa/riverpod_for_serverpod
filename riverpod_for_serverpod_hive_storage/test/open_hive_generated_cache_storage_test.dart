@@ -280,7 +280,7 @@ void main() {
       expect(encryptedKv.box.isOpen, isTrue);
     });
 
-    test('switchUser leaves registered boxes open', () async {
+    test('switchUser deletes the previous user and closes the boxes', () async {
       final userPrivateKv = await openHiveUserPrivateGeneratedKeyValueStorage(
         boxName: 'user_private_switch',
         path: tempDir.path,
@@ -296,12 +296,33 @@ void main() {
         encryptedKeyValue: encryptedKv,
       );
       session.signIn('a');
+      await bindGeneratedUserCache(
+        inner: JsonGeneratedCacheStorage(userPrivateKv),
+        userId: 'a',
+      ).writeEntity(
+        CachedEntityRecord(
+          entityType: 'WorkType',
+          id: '1',
+          json: const {'id': 1, 'name': 'a'},
+          updatedAt: DateTime.utc(2026),
+          cacheVersion: 1,
+        ),
+      );
 
       await session.switchUser('b');
 
-      expect(userPrivateKv.box.isOpen, isTrue);
-      expect(encryptedKv.box.isOpen, isTrue);
+      expect(userPrivateKv.box.isOpen, isFalse);
+      expect(encryptedKv.box.isOpen, isFalse);
       expect(session.userId, 'b');
+
+      expect(
+        await bindGeneratedUserCache(
+          inner: JsonGeneratedCacheStorage(userPrivateKv),
+          userId: 'a',
+        ).readEntity('WorkType', '1'),
+        isNull,
+      );
+      expect(userPrivateKv.box.isOpen, isTrue);
     });
 
     test('rejects duplicate encryption configuration', () async {

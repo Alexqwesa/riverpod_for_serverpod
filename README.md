@@ -344,8 +344,20 @@ failures are aggregated through `refreshWarningProvider`.
 Generated cached queries read from `generatedSharedCacheStorageProvider`,
 `generatedUserPrivateCacheStorageProvider`, or
 `generatedEncryptedCacheStorageProvider` according to `@CachedQuery.dataKind`.
-The kind only selects the provider; defaults are in-memory. `userPrivate` is
-not encryption. Do not cache tokens or passwords.
+The kind only selects the provider; defaults are in-memory.
+
+| Kind | What belongs there |
+| --- | --- |
+| `shared` | Catalogs, enums, work types. Survives logout. |
+| `userPrivate` | The signed-in user's rows. Cleared on logout. Not encryption. |
+| `encrypted` | Sensitive rows. Hive AES with a platform 32-byte key, not the session token. Cleared on logout. |
+| do not cache | Tokens, passwords, TOTP, session cookies, recovery codes. No `@CachedQuery`. |
+
+A cached query whose entity or method name looks like one of those secrets
+gets a `cached_secret` warning. `idField` must be a field of the protocol
+model (`*.spy.yaml`, including `extends`); a mismatch fails generation with
+`missing_id_field`. A class the generator did not find in protocol files is
+left alone.
 
 ```dart
 final sharedStorage = await openHiveGeneratedCacheStorage();

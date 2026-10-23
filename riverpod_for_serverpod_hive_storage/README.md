@@ -67,7 +67,8 @@ That helper:
 Use `GeneratedCacheSession` for sign-in / logout. On logout it unbinds
 `user/$userId` on both per-user stores, drops retry persistence, and closes
 boxes those openers registered (`closeOnLogout`, the default). The shared
-catalog box stays open. `switchUser` does not close the per-user boxes.
+catalog box stays open. `switchUser` deletes the previous user's keys and
+closes those same boxes; the next read opens the files again.
 
 ```dart
 await session.signOut(

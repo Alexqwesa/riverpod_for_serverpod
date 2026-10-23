@@ -445,5 +445,193 @@ void main() {
 
       expect(validateEndpointManifest(manifest), isEmpty);
     });
+
+    test('missing idField on a known protocol model fails generation', () {
+      const manifest = EndpointManifestMeta([
+        EndpointManifestEntry(
+          name: 'SelectorEndpoint',
+          methods: [
+            MethodManifestEntry(
+              name: 'listSnapshots',
+              returnType: 'Future<List<SelectionSnapshot>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(
+                entity: 'SelectionSnapshot',
+                idField: 'id',
+              ),
+            ),
+            MethodManifestEntry(
+              name: 'saveSnapshot',
+              returnType: 'Future<SelectionSnapshot>',
+              positionalParams: [],
+              namedParams: [],
+              mutationCommand: MutationCommandMeta(
+                affects: 'SelectionSnapshot',
+                idField: 'id',
+              ),
+            ),
+          ],
+        ),
+      ]);
+
+      final diagnostics = validateEndpointManifest(
+        manifest,
+        protocolFields: const {
+          'SelectionSnapshot': {'parentId', 'selectedChildIds'},
+        },
+      );
+
+      expect(
+        diagnostics.where((d) => d.code == 'missing_id_field'),
+        hasLength(2),
+      );
+      expect(diagnostics.first.severity, ManifestDiagnosticSeverity.error);
+      expect(
+        diagnostics.first.displayMessage,
+        contains('idField "id" is not a field of SelectionSnapshot'),
+      );
+    });
+
+    test('known protocol model with the id field is silent', () {
+      const manifest = EndpointManifestMeta([
+        EndpointManifestEntry(
+          name: 'SelectorEndpoint',
+          methods: [
+            MethodManifestEntry(
+              name: 'listSnapshots',
+              returnType: 'Future<List<SelectionSnapshot>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(
+                entity: 'SelectionSnapshot',
+                idField: 'parentId',
+              ),
+            ),
+          ],
+        ),
+      ]);
+
+      expect(
+        validateEndpointManifest(
+          manifest,
+          protocolFields: const {
+            'SelectionSnapshot': {'parentId', 'selectedChildIds'},
+          },
+        ),
+        isEmpty,
+      );
+    });
+
+    test('unknown model skips the idField check', () {
+      const manifest = EndpointManifestMeta([
+        EndpointManifestEntry(
+          name: 'IssueEndpoint',
+          methods: [
+            MethodManifestEntry(
+              name: 'listIssues',
+              returnType: 'Future<List<Issue>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(entity: 'Issue', idField: 'key'),
+            ),
+          ],
+        ),
+      ]);
+
+      expect(
+        validateEndpointManifest(
+          manifest,
+          protocolFields: const {
+            'ParentSummary': {'id', 'title'},
+          },
+        ),
+        isEmpty,
+      );
+    });
+
+    test('empty idField fails even when the model is unknown', () {
+      const manifest = EndpointManifestMeta([
+        EndpointManifestEntry(
+          name: 'IssueEndpoint',
+          methods: [
+            MethodManifestEntry(
+              name: 'listIssues',
+              returnType: 'Future<List<Issue>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(entity: 'Issue', idField: ' '),
+            ),
+          ],
+        ),
+      ]);
+
+      final diagnostics = validateEndpointManifest(manifest);
+      expect(diagnostics.single.code, 'missing_id_field');
+      expect(diagnostics.single.severity, ManifestDiagnosticSeverity.error);
+    });
+
+    test('secret-like cached query names warn once', () {
+      const manifest = EndpointManifestMeta([
+        EndpointManifestEntry(
+          name: 'AuthEndpoint',
+          methods: [
+            MethodManifestEntry(
+              name: 'listAccessTokens',
+              returnType: 'Future<List<AccessToken>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(entity: 'AccessToken'),
+            ),
+            MethodManifestEntry(
+              name: 'currentSessionCookie',
+              returnType: 'Future<SessionCookie?>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(entity: 'SessionCookie'),
+            ),
+            MethodManifestEntry(
+              name: 'recoveryCodes',
+              returnType: 'Future<List<RecoveryCode>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(entity: 'RecoveryCode'),
+            ),
+            MethodManifestEntry(
+              name: 'apiKeys',
+              returnType: 'Future<List<ApiKey>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(entity: 'ApiKey'),
+            ),
+            MethodManifestEntry(
+              name: 'totpSecret',
+              returnType: 'Future<TotpSecret?>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(entity: 'TotpSecret'),
+            ),
+            MethodManifestEntry(
+              name: 'listSessions',
+              returnType: 'Future<List<UserSession>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(entity: 'UserSession'),
+            ),
+          ],
+        ),
+      ]);
+
+      final diagnostics = validateEndpointManifest(manifest);
+      final secret = diagnostics.where((d) => d.code == 'cached_secret');
+      expect(secret, hasLength(5));
+      expect(
+          secret.every((d) => d.severity == ManifestDiagnosticSeverity.warning),
+          isTrue);
+      expect(
+        diagnostics.map((d) => d.method),
+        isNot(contains('listSessions')),
+      );
+    });
   });
 }

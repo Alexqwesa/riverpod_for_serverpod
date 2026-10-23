@@ -24,12 +24,15 @@ class ManifestDiagnostic {
 }
 
 List<ManifestDiagnostic> validateEndpointManifest(
-  EndpointManifestMeta manifest,
-) {
+  EndpointManifestMeta manifest, {
+  Map<String, Set<String>> protocolFields = const {},
+}) {
   final diagnostics = <ManifestDiagnostic>[];
   for (final endpoint in manifest.endpoints) {
     for (final method in endpoint.methods) {
-      diagnostics.addAll(_validateMethod(endpoint.name, method));
+      diagnostics.addAll(
+        _validateMethod(endpoint.name, method, protocolFields),
+      );
     }
   }
   diagnostics.addAll(_validateDataKindConflicts(manifest));
@@ -39,6 +42,7 @@ List<ManifestDiagnostic> validateEndpointManifest(
 List<ManifestDiagnostic> _validateMethod(
   String endpoint,
   MethodManifestEntry method,
+  Map<String, Set<String>> protocolFields,
 ) {
   final diagnostics = <ManifestDiagnostic>[];
   final cachedQuery = method.cachedQuery;
@@ -58,10 +62,29 @@ List<ManifestDiagnostic> _validateMethod(
 
   if (cachedQuery != null) {
     diagnostics.addAll(_validateCachedQuery(endpoint, method, cachedQuery));
+    diagnostics.addAll(
+      _validateIdField(
+        endpoint,
+        method,
+        modelName: cachedQuery.entity,
+        idField: cachedQuery.idField,
+        protocolFields: protocolFields,
+      ),
+    );
+    diagnostics.addAll(_validateNotCachedSecret(endpoint, method, cachedQuery));
   }
 
   if (mutation != null) {
     diagnostics.addAll(_validateMutation(endpoint, method, mutation));
+    diagnostics.addAll(
+      _validateIdField(
+        endpoint,
+        method,
+        modelName: mutation.affects,
+        idField: mutation.idField,
+        protocolFields: protocolFields,
+      ),
+    );
   } else if (cachedQuery == null && _looksLikeMutationName(method.name)) {
     diagnostics.add(
       _diagnostic(
@@ -200,6 +223,86 @@ List<ManifestDiagnostic> _validateCacheDataKind(
         ),
       ];
   }
+}
+
+List<ManifestDiagnostic> _validateIdField(
+  String endpoint,
+  MethodManifestEntry method, {
+  required String modelName,
+  required String idField,
+  required Map<String, Set<String>> protocolFields,
+}) {
+  final field = idField.trim();
+  if (field.isEmpty) {
+    return [
+      _diagnostic(
+        endpoint,
+        method,
+        'missing_id_field',
+        'idField is empty for $modelName.',
+        severity: ManifestDiagnosticSeverity.error,
+      ),
+    ];
+  }
+  final fields = protocolFields[modelName];
+  if (fields == null || fields.contains(field)) return const [];
+  return [
+    _diagnostic(
+      endpoint,
+      method,
+      'missing_id_field',
+      'idField "$field" is not a field of $modelName.',
+      severity: ManifestDiagnosticSeverity.error,
+    ),
+  ];
+}
+
+/// Tokens, passwords, TOTP, session cookies, and recovery codes.
+///
+/// Matches whole camel-case words only. A bare `Session` or `User` is silent.
+bool _looksLikeCachedSecret(String name) {
+  final parts = name
+      .split(RegExp(r'[^A-Za-z0-9]+'))
+      .expand((chunk) => chunk.split(RegExp(r'(?=[A-Z])')))
+      .map((part) => part.toLowerCase())
+      .where((part) => part.isNotEmpty)
+      .toSet();
+  if (parts.isEmpty) return false;
+  const secretWords = {
+    'password',
+    'passwords',
+    'token',
+    'tokens',
+    'totp',
+    'otp',
+  };
+  if (parts.any(secretWords.contains)) return true;
+  if (parts.contains('session') && parts.contains('cookie')) return true;
+  if (parts.contains('recovery') && parts.contains('code')) return true;
+  if (parts.contains('api') && parts.contains('key')) return true;
+  return false;
+}
+
+List<ManifestDiagnostic> _validateNotCachedSecret(
+  String endpoint,
+  MethodManifestEntry method,
+  CachedQueryMeta cachedQuery,
+) {
+  final hit = _looksLikeCachedSecret(cachedQuery.entity)
+      ? cachedQuery.entity
+      : _looksLikeCachedSecret(method.name)
+          ? method.name
+          : null;
+  if (hit == null) return const [];
+  return [
+    _diagnostic(
+      endpoint,
+      method,
+      'cached_secret',
+      'Do not cache tokens, passwords, TOTP, session cookies, or recovery '
+          'codes. "$hit" looks like a secret.',
+    ),
+  ];
 }
 
 List<ManifestDiagnostic> _validateDataKindConflicts(

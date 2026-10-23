@@ -98,12 +98,12 @@ await session.signOut(
 
 `openHiveUserPrivateGeneratedKeyValueStorage` and
 `openHiveEncryptedGeneratedKeyValueStorage` register `closeOnLogout` by
-default. `signOut` closes those boxes after deleting that user's keys. The
-next read or write opens the same files again. `switchUser` leaves them open.
-Pass `closeOnLogout: false` when logout should keep a box open.
+default. `signOut` and `switchUser` close those boxes after deleting that
+user's keys. The next read or write opens the same files again. Pass
+`closeOnLogout: false` when logout should keep a box open.
 
-Signed out, only the shared catalog stays mounted. `switchUser` unbinds the
-previous user first so their lists cannot appear for the next user.
+Signed out, only the shared catalog stays mounted. `switchUser` deletes the
+previous user's keys before signing in. Switching back does not restore them.
 
 ## Sync Warnings
 

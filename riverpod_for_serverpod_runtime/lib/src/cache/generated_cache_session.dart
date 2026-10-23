@@ -78,11 +78,10 @@ class GeneratedCacheSession {
   /// out. Shared catalog records are left in [sharedStorage].
   ///
   /// Stores that registered [GeneratedCacheLogoutCloseable.closeOnLogout]
-  /// are closed after their keys are deleted. [switchUser] passes
-  /// [closeRegisteredBoxes] false so those files stay open.
+  /// are closed after their keys are deleted. The next read or write opens
+  /// the same files again.
   Future<void> signOut({
     InMemoryMutationRetryQueue? retryQueue,
-    bool closeRegisteredBoxes = true,
   }) async {
     final userId = _userId;
     if (userId != null) {
@@ -97,21 +96,20 @@ class GeneratedCacheSession {
     }
     retryQueue?.clear();
     await encryptedKeyValue.delete(mutationRetryPersistenceStateKey);
-    if (closeRegisteredBoxes) {
-      await _closeRegisteredBox(userPrivateKeyValue);
-      await _closeRegisteredBox(encryptedKeyValue);
-    }
+    await _closeRegisteredBox(userPrivateKeyValue);
+    await _closeRegisteredBox(encryptedKeyValue);
     _userId = null;
   }
 
-  /// Unbind the current user (if any), then sign in [userId].
+  /// Deletes the current user's cache keys, then signs in [userId].
   ///
-  /// Does not close registered boxes, so the same files can be reused.
+  /// Closes registered boxes the same way as [signOut]. Switching back does
+  /// not restore those keys; the next read loads them from the server.
   Future<void> switchUser(
     String userId, {
     InMemoryMutationRetryQueue? retryQueue,
   }) async {
-    await signOut(retryQueue: retryQueue, closeRegisteredBoxes: false);
+    await signOut(retryQueue: retryQueue);
     signIn(userId);
   }
 

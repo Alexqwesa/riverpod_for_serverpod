@@ -139,7 +139,7 @@ void main() {
     expect(encrypted.closeCount, 1);
   });
 
-  test('switchUser does not close stores registered for logout', () async {
+  test('switchUser closes stores registered for logout', () async {
     final userPrivate = _LogoutKv();
     final encrypted = _LogoutKv();
     final closingSession = GeneratedCacheSession(
@@ -152,8 +152,8 @@ void main() {
 
     await closingSession.switchUser('b');
 
-    expect(userPrivate.closeCount, 0);
-    expect(encrypted.closeCount, 0);
+    expect(userPrivate.closeCount, 1);
+    expect(encrypted.closeCount, 1);
     expect(closingSession.userId, 'b');
   });
 
