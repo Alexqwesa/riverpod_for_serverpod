@@ -312,3 +312,11 @@ loss can create duplicates.
 Annotation fields that reference method parameters are validated. For example,
 `idArg`, `idempotencyKeyArg`, `Invalidate.providerFamily(..., argFrom: ...)`, and
 validation annotation `arg` values must match real endpoint method parameters.
+
+`secure: true` fails generation (`secure_argument_removed`). Use `dataKind`.
+`idField` that is missing on a known `*.spy.yaml` model fails generation
+(`missing_id_field`). A cached query whose entity or method name looks like a
+token, password, TOTP, session cookie, or recovery code warns
+(`cached_secret`). `reportStale: true` with `backgroundRefresh: false` warns
+(`report_stale_requires_background_refresh`). The CLI prints warnings and
+throws on errors. `build_runner` logs both.

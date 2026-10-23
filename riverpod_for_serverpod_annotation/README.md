@@ -4,8 +4,7 @@ Annotations used by `riverpod_for_serverpod_generator`.
 
 ## Compatibility
 
-This package follows the Riverpod compatibility line used by the generator.
-Version `3.x` targets Riverpod `3.x`. For Riverpod `2.6.x`, use the `2.6.x`
+This package is `4.0.0` and targets Riverpod `3.x`. For Riverpod `2.6.x`, use the `2.6.x`
 package line/branch.
 
 ## Available annotations
@@ -20,7 +19,11 @@ Marks a read endpoint for generated entity/index cache providers (SWR
 `dataKind` selects the on-device store: `CacheDataKind.shared` (default
 catalog), `userPrivate` (plaintext, `user/$id`, cleared on logout), or
 `encrypted` (Hive AES + `user/$id`). `userPrivate` is not encryption. Do not
-cache tokens or passwords.
+cache tokens, passwords, TOTP, session cookies, or recovery codes.
+
+`idField` defaults to `id` and must be a field on the protocol model.
+`reportStale` defaults to false. Set it with `backgroundRefresh` to serve an
+expired index and report the id count on `staleCacheWarningProvider`.
 
 ```dart
 @CachedQuery(

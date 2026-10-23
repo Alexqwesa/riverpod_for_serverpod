@@ -1,6 +1,6 @@
 # Riverpod 2 and 3 Compatibility
 
-The `3.x` package line targets Riverpod `3.x`. For Riverpod `2.6.x`, use the
+The `4.0.0` packages target Riverpod `3.x`. For Riverpod `2.6.x`, use the
 `2.6.x` package line or branch.
 
 The generator inspects sibling Serverpod package pubspecs when emitting
