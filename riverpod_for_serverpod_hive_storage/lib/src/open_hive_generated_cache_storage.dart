@@ -13,6 +13,7 @@ Future<HiveGeneratedKeyValueStorage> openHiveGeneratedKeyValueStorage({
   String? path,
   HiveCipher? encryptionCipher,
   List<int>? encryptionKey,
+  bool closeOnLogout = false,
 }) async {
   if (encryptionCipher != null && encryptionKey != null) {
     throw ArgumentError(
@@ -20,14 +21,19 @@ Future<HiveGeneratedKeyValueStorage> openHiveGeneratedKeyValueStorage({
     );
   }
 
+  final cipher = encryptionCipher ?? _cipherFromEncryptionKey(encryptionKey);
   final box = await Hive.openBox<String>(
     boxName,
     path: path,
-    encryptionCipher:
-        encryptionCipher ?? _cipherFromEncryptionKey(encryptionKey),
+    encryptionCipher: cipher,
   );
 
-  return HiveGeneratedKeyValueStorage(box);
+  return HiveGeneratedKeyValueStorage(
+    box,
+    path: path,
+    encryptionCipher: cipher,
+    closeOnLogout: closeOnLogout,
+  );
 }
 
 Future<JsonGeneratedCacheStorage> openHiveGeneratedCacheStorage({
@@ -50,14 +56,20 @@ Future<JsonGeneratedCacheStorage> openHiveGeneratedCacheStorage({
 ///
 /// No encryption key. Wrap with [bindGeneratedUserCache] before mounting as
 /// `generatedUserPrivateCacheStorageProvider`.
+///
+/// [closeOnLogout] registers the box with [GeneratedCacheSession.signOut].
+/// The next read or write opens it again. Pass false to keep the file open
+/// across logout.
 Future<HiveGeneratedKeyValueStorage>
     openHiveUserPrivateGeneratedKeyValueStorage({
   String boxName = 'generated_user_private_cache',
   String? path,
+  bool closeOnLogout = true,
 }) {
   return openHiveGeneratedKeyValueStorage(
     boxName: boxName,
     path: path,
+    closeOnLogout: closeOnLogout,
   );
 }
 
@@ -71,11 +83,16 @@ const _encryptedCacheRequiresKey =
 ///
 /// Requires a 32-byte [encryptionKey] (or [encryptionCipher]). The key must
 /// come from platform storage, not the session token.
+///
+/// [closeOnLogout] registers the box with [GeneratedCacheSession.signOut].
+/// The next read or write opens it again with the same cipher. Pass false to
+/// keep the file open across logout.
 Future<HiveGeneratedKeyValueStorage> openHiveEncryptedGeneratedKeyValueStorage({
   String boxName = 'generated_encrypted_cache',
   String? path,
   HiveCipher? encryptionCipher,
   List<int>? encryptionKey,
+  bool closeOnLogout = true,
 }) async {
   if (encryptionCipher == null && encryptionKey == null) {
     throw ArgumentError(_encryptedCacheRequiresKey);
@@ -85,6 +102,7 @@ Future<HiveGeneratedKeyValueStorage> openHiveEncryptedGeneratedKeyValueStorage({
     path: path,
     encryptionCipher: encryptionCipher,
     encryptionKey: encryptionKey,
+    closeOnLogout: closeOnLogout,
   );
 }
 

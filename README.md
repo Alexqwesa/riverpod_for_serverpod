@@ -364,8 +364,11 @@ final container = ProviderContainer(
 );
 ```
 
-That helper persists mutation retries on the encrypted KV. On logout call
-`unbindGeneratedUserCache` on both per-user stores.
+That helper persists mutation retries on the encrypted KV while signed in.
+`GeneratedCacheSession` wraps sign-in, user switch, and logout (unbind both
+per-user namespaces, drop the retry queue, keep the shared catalog). Rebuild
+`ProviderScope` after each change. The selector demo uses a fake A/B/sign-out
+menu; its AES key is a fixed demo value, not the session token.
 
 When calling the Serverpod client directly instead of a generated mutation
 command, call the generated invalidation hook after success. The hook includes

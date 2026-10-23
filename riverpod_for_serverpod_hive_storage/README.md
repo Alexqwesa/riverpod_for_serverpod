@@ -64,6 +64,13 @@ That helper:
 - namespaces user-private and encrypted boxes as `user/$userId`
 - persists mutation retries on the **encrypted** KV, not the shared box
 
-On logout, clear both per-user stores then drop the overrides (see runtime
-`unbindGeneratedUserCache`). Closing the Hive boxes is a login-lifecycle
-step, not required just to bind.
+Use `GeneratedCacheSession` for sign-in / logout. On logout it unbinds
+`user/$userId` on both per-user stores, drops retry persistence, and closes
+boxes those openers registered (`closeOnLogout`, the default). The shared
+catalog box stays open. `switchUser` does not close the per-user boxes.
+
+```dart
+await session.signOut(
+  retryQueue: ref.read(mutationRetryQueueProvider),
+);
+```

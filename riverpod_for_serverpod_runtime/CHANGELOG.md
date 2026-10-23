@@ -4,9 +4,10 @@
   `encrypted` (`generatedSharedCacheStorageProvider`,
   `generatedUserPrivateCacheStorageProvider`,
   `generatedEncryptedCacheStorageProvider`). `secure` is removed.
-- Added `generatedCacheStorageOverrides`, `bindGeneratedUserCache`, and
-  `unbindGeneratedUserCache`. Mutation retry persistence is mounted on
-  the encrypted key-value store.
+- Added `generatedCacheStorageOverrides`, `bindGeneratedUserCache`,
+  `unbindGeneratedUserCache`, and `GeneratedCacheSession` (sign-in / logout /
+  user switch). Mutation retry persistence is mounted on the encrypted
+  key-value store while signed in.
 - Requires `riverpod` 3.
 
 ## 3.0.0

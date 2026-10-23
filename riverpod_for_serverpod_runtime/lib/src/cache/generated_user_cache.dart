@@ -33,8 +33,9 @@ NamespacedGeneratedCacheStorage bindGeneratedUserCache({
 
 /// Deletes cache records for `user/$userId` from the underlying KV.
 ///
-/// Does not close the Hive box; call this on logout before dropping the
-/// per-user provider overrides.
+/// Does not close the store. [GeneratedCacheSession.signOut] closes stores
+/// that registered [GeneratedCacheLogoutCloseable.closeOnLogout] after this
+/// returns.
 Future<void> unbindGeneratedUserCache({
   required GeneratedKeyValueStorage storage,
   required String userId,

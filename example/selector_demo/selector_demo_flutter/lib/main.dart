@@ -9,41 +9,77 @@ import 'package:serverpod_flutter/serverpod_flutter.dart';
 
 late final Client client;
 
+/// Demo-only AES key. Production apps must load 32 bytes from platform
+/// storage and must not derive the key from the session token.
+final _demoEncryptedCacheKey = List<int>.filled(32, 11);
+
 /// Starts the Flutter app (connectivity-aware Serverpod client + [ProviderScope]).
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
 
-  final cacheStorage = await openHiveGeneratedCacheStorage(
+  final sharedStorage = await openHiveGeneratedCacheStorage(
     boxName: 'selector_demo_cache',
   );
-  final retryKv = await openHiveGeneratedKeyValueStorage(
-    boxName: 'selector_demo_mutation_retry',
+  final userPrivateKv = await openHiveUserPrivateGeneratedKeyValueStorage(
+    boxName: 'selector_demo_user_private',
+  );
+  final encryptedKv = await openHiveEncryptedGeneratedKeyValueStorage(
+    boxName: 'selector_demo_encrypted',
+    encryptionKey: _demoEncryptedCacheKey,
+  );
+  final session = GeneratedCacheSession(
+    sharedStorage: sharedStorage,
+    userPrivateKeyValue: userPrivateKv,
+    encryptedKeyValue: encryptedKv,
   );
 
   final serverUrl = await getServerUrl();
   client = Client(serverUrl)..connectivityMonitor = FlutterConnectivityMonitor();
 
-  runApp(
-    ProviderScope(
-      overrides: [
-        clientProvider.overrideWithValue(client),
-        generatedSharedCacheStorageProvider.overrideWith(
-          (ref) async => cacheStorage,
-        ),
-        mutationRetryPersistenceStorageProvider.overrideWithValue(retryKv),
-      ],
-      child: const SelectorDemoApp(),
-    ),
-  );
+  runApp(SelectorDemoRoot(session: session));
 }
 
 void main() {
   bootstrap();
 }
 
+/// Rebuilds [ProviderScope] after [GeneratedCacheSession] sign-in / logout.
+class SelectorDemoRoot extends StatefulWidget {
+  const SelectorDemoRoot({super.key, required this.session});
+
+  final GeneratedCacheSession session;
+
+  @override
+  State<SelectorDemoRoot> createState() => _SelectorDemoRootState();
+}
+
+class _SelectorDemoRootState extends State<SelectorDemoRoot> {
+  @override
+  Widget build(BuildContext context) {
+    return ProviderScope(
+      key: ValueKey(widget.session.userId ?? 'signed-out'),
+      overrides: [
+        clientProvider.overrideWithValue(client),
+        ...widget.session.overrides,
+      ],
+      child: SelectorDemoApp(
+        session: widget.session,
+        onSessionChanged: () => setState(() {}),
+      ),
+    );
+  }
+}
+
 class SelectorDemoApp extends StatelessWidget {
-  const SelectorDemoApp({super.key});
+  const SelectorDemoApp({
+    super.key,
+    this.session,
+    this.onSessionChanged,
+  });
+
+  final GeneratedCacheSession? session;
+  final VoidCallback? onSessionChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -53,13 +89,23 @@ class SelectorDemoApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         useMaterial3: true,
       ),
-      home: const SelectorHomePage(),
+      home: SelectorHomePage(
+        session: session,
+        onSessionChanged: onSessionChanged,
+      ),
     );
   }
 }
 
 class SelectorHomePage extends ConsumerStatefulWidget {
-  const SelectorHomePage({super.key});
+  const SelectorHomePage({
+    super.key,
+    this.session,
+    this.onSessionChanged,
+  });
+
+  final GeneratedCacheSession? session;
+  final VoidCallback? onSessionChanged;
 
   @override
   ConsumerState<SelectorHomePage> createState() => _SelectorHomePageState();
@@ -78,6 +124,36 @@ class _SelectorHomePageState extends ConsumerState<SelectorHomePage> {
       appBar: AppBar(
         key: const Key('app_bar'),
         title: const Text('Selector demo', key: Key('app_title')),
+        actions: [
+          if (widget.session != null)
+            PopupMenuButton<String>(
+              key: const Key('cache_session_menu'),
+              tooltip: widget.session!.isSignedIn
+                  ? 'Signed in as ${widget.session!.userId}'
+                  : 'Signed out',
+              onSelected: (value) async {
+                final session = widget.session!;
+                if (value == 'out') {
+                  await session.signOut(
+                    retryQueue: ref.read(mutationRetryQueueProvider),
+                  );
+                } else if (session.isSignedIn) {
+                  await session.switchUser(
+                    value,
+                    retryQueue: ref.read(mutationRetryQueueProvider),
+                  );
+                } else {
+                  session.signIn(value);
+                }
+                widget.onSessionChanged?.call();
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem(value: 'a', child: Text('Sign in as A')),
+                PopupMenuItem(value: 'b', child: Text('Sign in as B')),
+                PopupMenuItem(value: 'out', child: Text('Sign out')),
+              ],
+            ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),

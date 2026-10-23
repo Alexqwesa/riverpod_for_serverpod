@@ -165,6 +165,145 @@ void main() {
       );
     });
 
+    test('session logout clears per-user Hive keys, closes boxes, keeps shared',
+        () async {
+      final shared = await openHiveGeneratedCacheStorage(
+        boxName: 'shared_catalog_logout',
+        path: tempDir.path,
+      );
+      final userPrivateKv = await openHiveUserPrivateGeneratedKeyValueStorage(
+        boxName: 'user_private_logout',
+        path: tempDir.path,
+      );
+      final encryptedKv = await openHiveEncryptedGeneratedKeyValueStorage(
+        boxName: 'encrypted_logout',
+        path: tempDir.path,
+        encryptionKey: List<int>.filled(32, 4),
+      );
+      final session = GeneratedCacheSession(
+        sharedStorage: shared,
+        userPrivateKeyValue: userPrivateKv,
+        encryptedKeyValue: encryptedKv,
+      );
+      session.signIn('a');
+
+      final record = CachedEntityRecord(
+        entityType: 'WorkType',
+        id: '1',
+        json: const {'id': 1, 'name': 'x'},
+        updatedAt: DateTime.utc(2026),
+        cacheVersion: 1,
+      );
+      await shared.writeEntity(record);
+      await bindGeneratedUserCache(
+        inner: JsonGeneratedCacheStorage(userPrivateKv),
+        userId: 'a',
+      ).writeEntity(
+        CachedEntityRecord(
+          entityType: 'WorkType',
+          id: '1',
+          json: const {'id': 1, 'name': 'user'},
+          updatedAt: DateTime.utc(2026),
+          cacheVersion: 1,
+        ),
+      );
+      await bindGeneratedUserCache(
+        inner: JsonGeneratedCacheStorage(encryptedKv),
+        userId: 'a',
+      ).writeEntity(
+        CachedEntityRecord(
+          entityType: 'WorkType',
+          id: '1',
+          json: const {'id': 1, 'name': 'secret'},
+          updatedAt: DateTime.utc(2026),
+          cacheVersion: 1,
+        ),
+      );
+
+      await session.signOut();
+
+      expect(userPrivateKv.closeOnLogout, isTrue);
+      expect(encryptedKv.closeOnLogout, isTrue);
+      expect(userPrivateKv.box.isOpen, isFalse);
+      expect(encryptedKv.box.isOpen, isFalse);
+      expect(
+        (await shared.readEntity('WorkType', '1'))!.json['name'],
+        'x',
+      );
+
+      final userPrivateReopen =
+          await openHiveUserPrivateGeneratedKeyValueStorage(
+        boxName: 'user_private_logout',
+        path: tempDir.path,
+      );
+      final encryptedReopen = await openHiveEncryptedGeneratedKeyValueStorage(
+        boxName: 'encrypted_logout',
+        path: tempDir.path,
+        encryptionKey: List<int>.filled(32, 4),
+      );
+      expect(
+        await JsonGeneratedCacheStorage(userPrivateReopen)
+            .readEntity('WorkType', '1'),
+        isNull,
+      );
+      expect(
+        await JsonGeneratedCacheStorage(encryptedReopen)
+            .readEntity('WorkType', '1'),
+        isNull,
+      );
+      expect(await userPrivateKv.read('entity/user/a/WorkType/1'), isNull);
+      expect(userPrivateKv.box.isOpen, isTrue);
+    });
+
+    test('closeOnLogout false leaves the per-user boxes open', () async {
+      final userPrivateKv = await openHiveUserPrivateGeneratedKeyValueStorage(
+        boxName: 'user_private_stay_open',
+        path: tempDir.path,
+        closeOnLogout: false,
+      );
+      final encryptedKv = await openHiveEncryptedGeneratedKeyValueStorage(
+        boxName: 'encrypted_stay_open',
+        path: tempDir.path,
+        encryptionKey: List<int>.filled(32, 5),
+        closeOnLogout: false,
+      );
+      final session = GeneratedCacheSession(
+        sharedStorage: MemoryGeneratedCacheStorage(),
+        userPrivateKeyValue: userPrivateKv,
+        encryptedKeyValue: encryptedKv,
+      );
+      session.signIn('a');
+
+      await session.signOut();
+
+      expect(userPrivateKv.box.isOpen, isTrue);
+      expect(encryptedKv.box.isOpen, isTrue);
+    });
+
+    test('switchUser leaves registered boxes open', () async {
+      final userPrivateKv = await openHiveUserPrivateGeneratedKeyValueStorage(
+        boxName: 'user_private_switch',
+        path: tempDir.path,
+      );
+      final encryptedKv = await openHiveEncryptedGeneratedKeyValueStorage(
+        boxName: 'encrypted_switch',
+        path: tempDir.path,
+        encryptionKey: List<int>.filled(32, 6),
+      );
+      final session = GeneratedCacheSession(
+        sharedStorage: MemoryGeneratedCacheStorage(),
+        userPrivateKeyValue: userPrivateKv,
+        encryptedKeyValue: encryptedKv,
+      );
+      session.signIn('a');
+
+      await session.switchUser('b');
+
+      expect(userPrivateKv.box.isOpen, isTrue);
+      expect(encryptedKv.box.isOpen, isTrue);
+      expect(session.userId, 'b');
+    });
+
     test('rejects duplicate encryption configuration', () async {
       expect(
         () => openHiveGeneratedKeyValueStorage(

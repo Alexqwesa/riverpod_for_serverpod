@@ -76,14 +76,34 @@ final container = ProviderContainer(
 );
 ```
 
-Mutation retry persistence is stored on the **encrypted** KV.
+Mutation retry persistence is stored on the **encrypted** KV while signed in.
 
-On logout, clear both per-user boxes:
+Prefer `GeneratedCacheSession` for login/logout. Rebuild `ProviderScope`
+after each change — overrides are a snapshot:
 
 ```dart
-await unbindGeneratedUserCache(storage: userPrivateKv, userId: userId);
-await unbindGeneratedUserCache(storage: encryptedKv, userId: userId);
+final session = GeneratedCacheSession(
+  sharedStorage: sharedStorage,
+  userPrivateKeyValue: userPrivateKv,
+  encryptedKeyValue: encryptedKv,
+);
+
+session.signIn(userId);
+// ProviderScope(overrides: session.overrides, ...)
+
+await session.signOut(
+  retryQueue: ref.read(mutationRetryQueueProvider),
+);
 ```
+
+`openHiveUserPrivateGeneratedKeyValueStorage` and
+`openHiveEncryptedGeneratedKeyValueStorage` register `closeOnLogout` by
+default. `signOut` closes those boxes after deleting that user's keys. The
+next read or write opens the same files again. `switchUser` leaves them open.
+Pass `closeOnLogout: false` when logout should keep a box open.
+
+Signed out, only the shared catalog stays mounted. `switchUser` unbinds the
+previous user first so their lists cannot appear for the next user.
 
 ## Sync Warnings
 

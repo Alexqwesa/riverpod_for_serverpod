@@ -35,6 +35,9 @@ Shipped in v3.0.0 / unreleased tree:
   plus Hive AES helper. Public API is now three `CacheDataKind`s.
 - Milestone B1.1 `CacheDataKind`: `shared` / `userPrivate` / `encrypted`
   are separate stores. `secure: true` is removed (no alias).
+- Milestone B2 `GeneratedCacheSession`: sign-in binds `user/$id`; logout
+  unbinds both per-user stores, drops retry persistence, keeps shared
+  catalog. Selector demo has a fake A/B/sign-out menu.
 
 `copy_ref_endpoints` is still required if you use `build_runner`. `generate`
 writes the root client file directly.
@@ -217,7 +220,7 @@ stores the same way.
 - Encrypted opener without a 32-byte key fails
 - Generated SWR/mutation cache reads the provider that matches `dataKind`
 
-### Milestone B2 — Login / logout lifecycle
+### Milestone B2 — Login / logout lifecycle (done)
 
 **Goal:** leftover cache cannot outlive the session that owned it.
 
@@ -233,7 +236,10 @@ logout      → unbindGeneratedUserCache on both per-user KVs
               shared catalog may remain
 ```
 
-Wire this in selector_demo (or a small dedicated example).
+`GeneratedCacheSession` applies this. Rebuild `ProviderScope` after
+sign-in/out (overrides are a snapshot). Selector demo has a fake A/B/sign-out
+menu; AES key in the demo is a fixed 32-byte example, not from the session
+token.
 
 **Accept when:**
 
@@ -317,8 +323,8 @@ A1 types/imports
   → A2 cross-module invalidation
   → A3 README / 3.1.0 (done)
 B1 can start in parallel with A2
-B1.1 CacheDataKind (this change) before B2
-B2 after B1.1
+B1.1 CacheDataKind (done)
+B2 login/logout (done)
 B3 after B2 (idField check can ship with A1 if cheap)
 B4 stale-sync warning after B2 (optional, opt-in)
 ```

@@ -8,6 +8,16 @@ abstract interface class GeneratedKeyValueStorage {
   Future<List<String>> keysWithPrefix(String prefix);
 }
 
+/// A per-user store that [GeneratedCacheSession.signOut] closes.
+///
+/// The Hive user-private and encrypted openers register this by setting
+/// [closeOnLogout]. Shared catalog storage does not.
+abstract interface class GeneratedCacheLogoutCloseable {
+  bool get closeOnLogout;
+
+  Future<void> close();
+}
+
 extension GeneratedKeyValueStorageCleanup on GeneratedKeyValueStorage {
   Future<void> deleteKeysWithPrefix(String prefix) async {
     final keys = await keysWithPrefix(prefix);
