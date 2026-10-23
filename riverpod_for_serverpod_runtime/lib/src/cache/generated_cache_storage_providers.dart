@@ -2,51 +2,74 @@ import 'package:riverpod/misc.dart' show Override;
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_for_serverpod_runtime/src/cache/generated_cache_storage.dart';
 import 'package:riverpod_for_serverpod_runtime/src/cache/generated_key_value_storage.dart';
-import 'package:riverpod_for_serverpod_runtime/src/cache/generated_secure_cache.dart';
+import 'package:riverpod_for_serverpod_runtime/src/cache/generated_user_cache.dart';
 import 'package:riverpod_for_serverpod_runtime/src/cache/json_generated_cache_storage.dart';
 import 'package:riverpod_for_serverpod_runtime/src/cache/memory_generated_cache_storage.dart';
 import 'package:riverpod_for_serverpod_runtime/src/retry/in_memory_mutation_retry_queue.dart';
 
-/// Default storage used by generated cached-query providers.
+/// Default storage for `CacheDataKind.shared` cached queries.
 ///
-/// Production apps should usually override this provider with a persistent
-/// adapter such as the Hive storage package. The in-memory default keeps
-/// generated code usable in tests and demos without extra setup.
-final generatedCacheStorageProvider =
+/// Production apps should override this with a persistent adapter such as
+/// the Hive storage package. The in-memory default keeps generated code
+/// usable in tests and demos without extra setup.
+final generatedSharedCacheStorageProvider =
     FutureProvider<GeneratedCacheStorage>((ref) async {
   return MemoryGeneratedCacheStorage();
 });
 
-/// Default storage used by generated cached-query providers for `secure: true`.
+/// Default storage for `CacheDataKind.userPrivate` cached queries.
 ///
-/// `secure: true` only selects this provider. The default is a separate
+/// `userPrivate` only selects this provider. The default is a separate
 /// in-memory store and is **not** encryption. Override with
-/// [generatedCacheStorageOverrides] (encrypted Hive box + `user/$userId`
-/// namespace). Do not put public catalog data here.
-final generatedSecureCacheStorageProvider =
+/// [generatedCacheStorageOverrides] (plain Hive box + `user/$userId`).
+final generatedUserPrivateCacheStorageProvider =
     FutureProvider<GeneratedCacheStorage>((ref) async {
   return MemoryGeneratedCacheStorage();
 });
 
-/// Mounts the two cache stores and puts mutation-retry persistence on the
-/// **secure** key-value store.
+/// Default storage for `CacheDataKind.encrypted` cached queries.
 ///
-/// - [publicStorage] is the unencrypted catalog ([generatedCacheStorageProvider]).
-/// - [secureKeyValue] must be the encrypted box (Hive AES with a platform key,
+/// `encrypted` only selects this provider. The default is a separate
+/// in-memory store and is **not** encryption. Override with
+/// [generatedCacheStorageOverrides] (Hive AES + `user/$userId`).
+final generatedEncryptedCacheStorageProvider =
+    FutureProvider<GeneratedCacheStorage>((ref) async {
+  return MemoryGeneratedCacheStorage();
+});
+
+/// Mounts the three cache stores and puts mutation-retry persistence on the
+/// **encrypted** key-value store.
+///
+/// - [sharedStorage] is the unencrypted catalog ([generatedSharedCacheStorageProvider]).
+/// - [userPrivateKeyValue] is the plaintext per-user box.
+/// - [encryptedKeyValue] must be the AES box (Hive AES with a platform key,
 ///   not the session token).
-/// - Retry queue state is stored on [secureKeyValue], never on the public box.
+/// - Retry queue state is stored on [encryptedKeyValue], never on the shared box.
 List<Override> generatedCacheStorageOverrides({
-  required GeneratedCacheStorage publicStorage,
-  required GeneratedKeyValueStorage secureKeyValue,
+  required GeneratedCacheStorage sharedStorage,
+  required GeneratedKeyValueStorage userPrivateKeyValue,
+  required GeneratedKeyValueStorage encryptedKeyValue,
   required String userId,
 }) {
-  final secure = bindGeneratedSecureUserCache(
-    inner: JsonGeneratedCacheStorage(secureKeyValue),
+  final userPrivate = bindGeneratedUserCache(
+    inner: JsonGeneratedCacheStorage(userPrivateKeyValue),
+    userId: userId,
+  );
+  final encrypted = bindGeneratedUserCache(
+    inner: JsonGeneratedCacheStorage(encryptedKeyValue),
     userId: userId,
   );
   return [
-    generatedCacheStorageProvider.overrideWith((ref) async => publicStorage),
-    generatedSecureCacheStorageProvider.overrideWith((ref) async => secure),
-    mutationRetryPersistenceStorageProvider.overrideWithValue(secureKeyValue),
+    generatedSharedCacheStorageProvider.overrideWith(
+      (ref) async => sharedStorage,
+    ),
+    generatedUserPrivateCacheStorageProvider.overrideWith(
+      (ref) async => userPrivate,
+    ),
+    generatedEncryptedCacheStorageProvider.overrideWith(
+      (ref) async => encrypted,
+    ),
+    mutationRetryPersistenceStorageProvider
+        .overrideWithValue(encryptedKeyValue),
   ];
 }

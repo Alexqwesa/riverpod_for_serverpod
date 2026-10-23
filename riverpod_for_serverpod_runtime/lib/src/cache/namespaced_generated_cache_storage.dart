@@ -4,7 +4,7 @@ import 'package:riverpod_for_serverpod_runtime/src/cache/generated_cache_storage
 
 /// Adds a namespace to all cache keys while keeping public records unscoped.
 ///
-/// This is useful for user-scoped or secure caches:
+/// This is useful for per-user `userPrivate` and `encrypted` caches:
 ///
 /// ```dart
 /// NamespacedGeneratedCacheStorage(

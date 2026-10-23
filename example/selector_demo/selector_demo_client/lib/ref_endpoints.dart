@@ -24,7 +24,7 @@ const generatedEndpointManifest = EndpointManifest(
             idField: "id",
             maxItems: 1000,
             ttl: Duration(minutes: 3),
-            secure: false,
+            dataKind: CacheDataKind.shared,
             byIdMethod: null,
             mergePolicy: CacheMergePolicy.replaceEntity,
             cacheVersion: 1,
@@ -51,7 +51,7 @@ const generatedEndpointManifest = EndpointManifest(
             idField: "id",
             maxItems: 1000,
             ttl: Duration(minutes: 3),
-            secure: false,
+            dataKind: CacheDataKind.shared,
             byIdMethod: null,
             mergePolicy: CacheMergePolicy.replaceEntity,
             cacheVersion: 1,
@@ -78,7 +78,7 @@ const generatedEndpointManifest = EndpointManifest(
             idField: "parentId",
             maxItems: 1000,
             ttl: Duration(minutes: 3),
-            secure: false,
+            dataKind: CacheDataKind.shared,
             byIdMethod: null,
             mergePolicy: CacheMergePolicy.replaceEntity,
             cacheVersion: 1,
@@ -178,7 +178,7 @@ extension RefCacheForExtension on Ref {
 final class _RefSelectorEndpoint_ListParentsCachedReadNotifier
     extends AsyncNotifier<List<ParentSummary>> {
   Future<List<ParentSummary>> _fetchAndUpdate() async {
-    final storage = await ref.read(generatedCacheStorageProvider.future);
+    final storage = await ref.read(generatedSharedCacheStorageProvider.future);
     final cache = GeneratedEntityCache<ParentSummary>(
       storage: storage,
       entityType: r'ParentSummary',
@@ -217,7 +217,7 @@ final class _RefSelectorEndpoint_ListParentsCachedReadNotifier
       ..watch(refUpdateAllGeneratedProviders)
       ..watch(RefSelectorEndpoint.refUpdateAll);
 
-    final storage = await ref.watch(generatedCacheStorageProvider.future);
+    final storage = await ref.watch(generatedSharedCacheStorageProvider.future);
     final cache = GeneratedEntityCache<ParentSummary>(
       storage: storage,
       entityType: r'ParentSummary',
@@ -254,7 +254,7 @@ final class _RefSelectorEndpoint_ListChildrenCachedReadNotifier
   _RefSelectorEndpoint_ListChildrenCachedReadNotifier(this.parentId);
 
   Future<List<ChildRow>> _fetchAndUpdate() async {
-    final storage = await ref.read(generatedCacheStorageProvider.future);
+    final storage = await ref.read(generatedSharedCacheStorageProvider.future);
     final cache = GeneratedEntityCache<ChildRow>(
       storage: storage,
       entityType: r'ChildRow',
@@ -295,7 +295,7 @@ final class _RefSelectorEndpoint_ListChildrenCachedReadNotifier
       ..watch(refUpdateAllGeneratedProviders)
       ..watch(RefSelectorEndpoint.refUpdateAll);
 
-    final storage = await ref.watch(generatedCacheStorageProvider.future);
+    final storage = await ref.watch(generatedSharedCacheStorageProvider.future);
     final cache = GeneratedEntityCache<ChildRow>(
       storage: storage,
       entityType: r'ChildRow',
@@ -333,7 +333,7 @@ final class _RefSelectorEndpoint_GetSelectionCachedReadNotifier
   _RefSelectorEndpoint_GetSelectionCachedReadNotifier(this.parentId);
 
   Future<SelectionSnapshot> _fetchAndUpdate() async {
-    final storage = await ref.read(generatedCacheStorageProvider.future);
+    final storage = await ref.read(generatedSharedCacheStorageProvider.future);
     final cache = GeneratedEntityCache<SelectionSnapshot>(
       storage: storage,
       entityType: r'SelectionSnapshot',
@@ -374,7 +374,7 @@ final class _RefSelectorEndpoint_GetSelectionCachedReadNotifier
       ..watch(refUpdateAllGeneratedProviders)
       ..watch(RefSelectorEndpoint.refUpdateAll);
 
-    final storage = await ref.watch(generatedCacheStorageProvider.future);
+    final storage = await ref.watch(generatedSharedCacheStorageProvider.future);
     final cache = GeneratedEntityCache<SelectionSnapshot>(
       storage: storage,
       entityType: r'SelectionSnapshot',

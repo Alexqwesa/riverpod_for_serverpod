@@ -20,7 +20,7 @@ void main() {
               cachedQuery: CachedQueryInfo(
                 entity: 'UserSummary',
                 ttl: Duration(minutes: 5),
-                secure: true,
+                dataKind: CacheDataKind.encrypted,
                 byIdMethod: 'getUserSummaryById',
                 mergePolicy: CacheMergePolicy.replaceEntity,
               ),
@@ -81,7 +81,7 @@ void main() {
 
       expect(cachedQuery.entity, 'UserSummary');
       expect(cachedQuery.ttl, const Duration(minutes: 5));
-      expect(cachedQuery.secure, isTrue);
+      expect(cachedQuery.dataKind, CacheDataKind.encrypted);
       expect(cachedQuery.mergePolicy, CacheMergePolicy.replaceEntity);
     });
 

@@ -31,7 +31,7 @@ void main() {
 
     test('opens an encrypted Hive key-value storage', () async {
       final storage = await openHiveGeneratedKeyValueStorage(
-        boxName: 'secure_cache',
+        boxName: 'encrypted_cache',
         path: tempDir.path,
         encryptionKey: List<int>.filled(32, 7),
       );
@@ -50,26 +50,36 @@ void main() {
       expect(storage, isA<JsonGeneratedCacheStorage>());
     });
 
-    test('secure opener fails without a key', () async {
+    test('user-private opener does not require a key', () async {
+      final storage = await openHiveUserPrivateGeneratedKeyValueStorage(
+        boxName: 'user_private',
+        path: tempDir.path,
+      );
+
+      await storage.write('key', 'value');
+      expect(await storage.read('key'), 'value');
+    });
+
+    test('encrypted opener fails without a key', () async {
       expect(
-        () => openHiveSecureGeneratedKeyValueStorage(
-          boxName: 'secure_missing_key',
+        () => openHiveEncryptedGeneratedKeyValueStorage(
+          boxName: 'encrypted_missing_key',
           path: tempDir.path,
         ),
         throwsA(
           isA<ArgumentError>().having(
             (e) => e.message,
             'message',
-            contains('Secure Hive cache requires a 32-byte encryptionKey'),
+            contains('Encrypted Hive cache requires a 32-byte encryptionKey'),
           ),
         ),
       );
     });
 
-    test('secure opener rejects a key that is not 32 bytes', () async {
+    test('encrypted opener rejects a key that is not 32 bytes', () async {
       expect(
-        () => openHiveSecureGeneratedKeyValueStorage(
-          boxName: 'secure_short_key',
+        () => openHiveEncryptedGeneratedKeyValueStorage(
+          boxName: 'encrypted_short_key',
           path: tempDir.path,
           encryptionKey: List<int>.filled(16, 1),
         ),
@@ -83,22 +93,31 @@ void main() {
       );
     });
 
-    test('public and secure Hive boxes do not share records', () async {
-      final public = await openHiveGeneratedCacheStorage(
-        boxName: 'public_catalog',
+    test('shared, user-private, and encrypted Hive boxes do not share records',
+        () async {
+      final shared = await openHiveGeneratedCacheStorage(
+        boxName: 'shared_catalog',
         path: tempDir.path,
       );
-      final secureKv = await openHiveSecureGeneratedKeyValueStorage(
-        boxName: 'secure_private',
+      final userPrivateKv = await openHiveUserPrivateGeneratedKeyValueStorage(
+        boxName: 'user_private',
+        path: tempDir.path,
+      );
+      final encryptedKv = await openHiveEncryptedGeneratedKeyValueStorage(
+        boxName: 'encrypted_private',
         path: tempDir.path,
         encryptionKey: List<int>.filled(32, 9),
       );
-      final secure = bindGeneratedSecureUserCache(
-        inner: JsonGeneratedCacheStorage(secureKv),
+      final userPrivate = bindGeneratedUserCache(
+        inner: JsonGeneratedCacheStorage(userPrivateKv),
+        userId: 'a',
+      );
+      final encrypted = bindGeneratedUserCache(
+        inner: JsonGeneratedCacheStorage(encryptedKv),
         userId: 'a',
       );
 
-      await public.writeEntity(
+      await shared.writeEntity(
         CachedEntityRecord(
           entityType: 'WorkType',
           id: '1',
@@ -107,7 +126,16 @@ void main() {
           cacheVersion: 1,
         ),
       );
-      await secure.writeEntity(
+      await userPrivate.writeEntity(
+        CachedEntityRecord(
+          entityType: 'WorkType',
+          id: '1',
+          json: const {'id': 1, 'name': 'user'},
+          updatedAt: DateTime.utc(2026),
+          cacheVersion: 1,
+        ),
+      );
+      await encrypted.writeEntity(
         CachedEntityRecord(
           entityType: 'WorkType',
           id: '1',
@@ -118,12 +146,21 @@ void main() {
       );
 
       expect(
-          (await public.readEntity('WorkType', '1'))!.json['name'], 'catalog');
+          (await shared.readEntity('WorkType', '1'))!.json['name'], 'catalog');
+      expect((await userPrivate.readEntity('WorkType', '1'))!.json['name'],
+          'user');
       expect(
-          (await secure.readEntity('WorkType', '1'))!.json['name'], 'private');
-      expect(await public.readEntity('WorkType', '1'), isNotNull);
+        (await encrypted.readEntity('WorkType', '1'))!.json['name'],
+        'private',
+      );
       expect(
-        await JsonGeneratedCacheStorage(secureKv).readEntity('WorkType', '1'),
+        await JsonGeneratedCacheStorage(userPrivateKv)
+            .readEntity('WorkType', '1'),
+        isNull,
+      );
+      expect(
+        await JsonGeneratedCacheStorage(encryptedKv)
+            .readEntity('WorkType', '1'),
         isNull,
       );
     });

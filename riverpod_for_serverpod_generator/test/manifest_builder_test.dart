@@ -8,7 +8,7 @@ void main() {
 class AdminEndpoint extends Endpoint {
   @CachedQuery(
     entity: UserSummary,
-    secure: true,
+    dataKind: CacheDataKind.encrypted,
     byIdMethod: 'getUserSummaryById',
   )
   Future<List<UserSummary>> listUsersByRole(
@@ -56,7 +56,7 @@ class AdminEndpoint extends Endpoint {
       expect(query.namedParams.single.defaultValue, 'null');
       expect(query.cachedQuery, isNotNull);
       expect(query.cachedQuery!.entity, 'UserSummary');
-      expect(query.cachedQuery!.secure, isTrue);
+      expect(query.cachedQuery!.dataKind, 'CacheDataKind.encrypted');
       expect(query.cachedQuery!.byIdMethod, 'getUserSummaryById');
       expect(query.mutationCommand, isNull);
 

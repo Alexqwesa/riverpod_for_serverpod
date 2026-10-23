@@ -1,8 +1,10 @@
 ## Unreleased
 
-- Added `openHiveSecureGeneratedKeyValueStorage` / `openHiveSecureGeneratedCacheStorage`.
-  Opening the secure box without a 32-byte key (or cipher) fails. Do not derive
-  the key from the session token. The public catalog helper stays unencrypted.
+- Added `openHiveUserPrivateGeneratedKeyValueStorage` (plaintext per-user box).
+- Renamed the keyed opener to `openHiveEncryptedGeneratedKeyValueStorage` /
+  `openHiveEncryptedGeneratedCacheStorage`. Opening the encrypted box without
+  a 32-byte key (or cipher) fails. Do not derive the key from the session
+  token. The shared catalog helper stays unencrypted.
 
 ## 3.0.0
 

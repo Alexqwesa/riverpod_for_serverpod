@@ -64,7 +64,7 @@ CachedQueryInfo(
             idField: ${_string(meta.idField)},
             maxItems: ${meta.maxItems},
             ttl: ${meta.ttl},
-            secure: ${meta.secure},
+            dataKind: ${meta.dataKind},
             byIdMethod: ${_nullableString(meta.byIdMethod)},
             mergePolicy: ${meta.mergePolicy},
             cacheVersion: ${meta.cacheVersion},

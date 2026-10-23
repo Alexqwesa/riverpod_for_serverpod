@@ -32,6 +32,7 @@ List<ManifestDiagnostic> validateEndpointManifest(
       diagnostics.addAll(_validateMethod(endpoint.name, method));
     }
   }
+  diagnostics.addAll(_validateDataKindConflicts(manifest));
   return diagnostics;
 }
 
@@ -129,20 +130,105 @@ List<ManifestDiagnostic> _validateCachedQuery(
     );
   }
 
-  if (cachedQuery.secure) {
-    diagnostics.add(
-      _diagnostic(
-        endpoint,
-        method,
-        'secure_cached_query_requires_override',
-        'secure: true only selects generatedSecureCacheStorageProvider; it is not encryption. '
-            'Override it with openHiveSecureGeneratedKeyValueStorage (32-byte platform key, not the session token) '
-            'and bindGeneratedSecureUserCache. Keep the public catalog unencrypted. '
-            'Persist mutation retries on that same secure KV and clear the user namespace on logout.',
-      ),
-    );
-  }
+  diagnostics.addAll(_validateCacheDataKind(endpoint, method, cachedQuery));
 
+  return diagnostics;
+}
+
+const _knownCacheDataKinds = {
+  'CacheDataKind.shared',
+  'CacheDataKind.userPrivate',
+  'CacheDataKind.encrypted',
+};
+
+List<ManifestDiagnostic> _validateCacheDataKind(
+  String endpoint,
+  MethodManifestEntry method,
+  CachedQueryMeta cachedQuery,
+) {
+  switch (cachedQuery.dataKind) {
+    case 'INVALID_secure_argument':
+      return [
+        _diagnostic(
+          endpoint,
+          method,
+          'secure_argument_removed',
+          'CachedQuery.secure was removed. Use dataKind: CacheDataKind.shared, '
+              'CacheDataKind.userPrivate, or CacheDataKind.encrypted. '
+              'userPrivate is not encryption.',
+          severity: ManifestDiagnosticSeverity.error,
+        ),
+      ];
+    case 'CacheDataKind.userPrivate':
+      return [
+        _diagnostic(
+          endpoint,
+          method,
+          'user_private_cached_query_requires_override',
+          'dataKind: CacheDataKind.userPrivate selects '
+              'generatedUserPrivateCacheStorageProvider; it is not encryption. '
+              'Override it with openHiveUserPrivateGeneratedKeyValueStorage and '
+              'bindGeneratedUserCache. Clear the user namespace on logout. '
+              'Keep the shared catalog on generatedSharedCacheStorageProvider.',
+        ),
+      ];
+    case 'CacheDataKind.encrypted':
+      return [
+        _diagnostic(
+          endpoint,
+          method,
+          'encrypted_cached_query_requires_override',
+          'dataKind: CacheDataKind.encrypted selects '
+              'generatedEncryptedCacheStorageProvider; the default is still '
+              'in-memory. Override it with openHiveEncryptedGeneratedKeyValueStorage '
+              '(32-byte platform key, not the session token) and bindGeneratedUserCache. '
+              'Persist mutation retries on that encrypted KV. Do not cache tokens or passwords.',
+        ),
+      ];
+    default:
+      if (_knownCacheDataKinds.contains(cachedQuery.dataKind)) {
+        return const [];
+      }
+      return [
+        _diagnostic(
+          endpoint,
+          method,
+          'unknown_cache_data_kind',
+          'Unknown dataKind ${cachedQuery.dataKind}. Use CacheDataKind.shared, '
+              'CacheDataKind.userPrivate, or CacheDataKind.encrypted.',
+          severity: ManifestDiagnosticSeverity.error,
+        ),
+      ];
+  }
+}
+
+List<ManifestDiagnostic> _validateDataKindConflicts(
+  EndpointManifestMeta manifest,
+) {
+  final firstKindByEntity = <String, String>{};
+  final diagnostics = <ManifestDiagnostic>[];
+  for (final endpoint in manifest.endpoints) {
+    for (final method in endpoint.methods) {
+      final cachedQuery = method.cachedQuery;
+      if (cachedQuery == null) continue;
+      final existing = firstKindByEntity[cachedQuery.entity];
+      if (existing == null) {
+        firstKindByEntity[cachedQuery.entity] = cachedQuery.dataKind;
+        continue;
+      }
+      if (existing == cachedQuery.dataKind) continue;
+      diagnostics.add(
+        _diagnostic(
+          endpoint.name,
+          method,
+          'cached_query_data_kind_conflict',
+          'Entity ${cachedQuery.entity} is cached as both $existing and '
+              '${cachedQuery.dataKind}. One entity type must use one CacheDataKind.',
+          severity: ManifestDiagnosticSeverity.error,
+        ),
+      );
+    }
+  }
   return diagnostics;
 }
 

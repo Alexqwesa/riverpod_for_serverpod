@@ -17,7 +17,7 @@ void main() {
           clientProvider.overrideWithValue(
             Client('http://127.0.0.1:1/'),
           ),
-          generatedCacheStorageProvider.overrideWith(
+          generatedSharedCacheStorageProvider.overrideWith(
             (ref) async => MemoryGeneratedCacheStorage(),
           ),
           mutationRetryQueueProvider.overrideWithValue(

@@ -1,6 +1,7 @@
 ## Unreleased
 
 - Added `@KeepAliveFor` as the preferred name for plain read provider keepAlive duration. `@CacheTtl` remains available as a deprecated alias.
+- Replaced `@CachedQuery.secure` with `dataKind: CacheDataKind.shared | userPrivate | encrypted`. There is no `secure` alias.
 
 ## 3.0.0
 

@@ -5,43 +5,53 @@ Hive storage adapter for `riverpod_for_serverpod_runtime`.
 Cache data on the device is a **copy of server data**. Authorization stays on
 the Serverpod session. Hive AES here is device-at-rest, not end-to-end.
 
-Keep three classes of data in separate places:
+Keep three stores separate. Secrets (tokens, passwords) are a fourth class
+and must not be cached:
 
 ```text
-Public catalog          User-private API data           Secrets
-(work types, enums)     (signed-in user's rows)         (tokens, passwords)
+shared                  userPrivate                     encrypted
+(work types, enums)     (signed-in user's rows)         (PII / sensitive rows)
         |                        |                              |
-   plain Hive box          encrypted + namespaced            do not cache
+   plain Hive box          plaintext + user/$id            Hive AES + user/$id
 ```
 
-`@CachedQuery(secure: true)` only selects `generatedSecureCacheStorageProvider`.
-It does **not** encrypt by itself.
+`@CachedQuery(dataKind: ...)` only selects the matching provider. It does
+**not** encrypt by itself. `userPrivate` is not encryption.
 
-## Public catalog
+## Shared catalog
 
-Do not pass an encryption key. This box stays plaintext:
+Do not pass an encryption key. This box stays plaintext and survives logout:
 
 ```dart
-final publicStorage = await openHiveGeneratedCacheStorage(
+final sharedStorage = await openHiveGeneratedCacheStorage(
   boxName: 'generated_cache',
 );
 ```
 
 ## User-private cache
 
-Open the secure box with a **32-byte platform-stored key**. Do not derive it
-from the session token.
+Plaintext, namespaced `user/$userId`, cleared on logout:
 
 ```dart
-final secureKv = await openHiveSecureGeneratedKeyValueStorage(
+final userPrivateKv = await openHiveUserPrivateGeneratedKeyValueStorage();
+```
+
+## Encrypted cache
+
+Open with a **32-byte platform-stored key**. Do not derive it from the session
+token.
+
+```dart
+final encryptedKv = await openHiveEncryptedGeneratedKeyValueStorage(
   encryptionKey: key, // 32 bytes from platform storage
 );
 
 final container = ProviderContainer(
   overrides: [
     ...generatedCacheStorageOverrides(
-      publicStorage: publicStorage,
-      secureKeyValue: secureKv,
+      sharedStorage: sharedStorage,
+      userPrivateKeyValue: userPrivateKv,
+      encryptedKeyValue: encryptedKv,
       userId: userId,
     ),
   ],
@@ -50,10 +60,10 @@ final container = ProviderContainer(
 
 That helper:
 
-- mounts the public catalog unencrypted
-- namespaces the encrypted box as `user/$userId`
-- persists mutation retries on the **secure** KV, not the public box
+- mounts the shared catalog unencrypted
+- namespaces user-private and encrypted boxes as `user/$userId`
+- persists mutation retries on the **encrypted** KV, not the shared box
 
-On logout, clear that user then drop the secure override (see runtime
-`unbindGeneratedSecureUserCache`). Closing the Hive box is a login-lifecycle
+On logout, clear both per-user stores then drop the overrides (see runtime
+`unbindGeneratedUserCache`). Closing the Hive boxes is a login-lifecycle
 step, not required just to bind.

@@ -58,7 +58,33 @@ void main() {
       expect(codes, contains('invalid_cache_version'));
     });
 
-    test('warns when cached query uses secure storage flag', () {
+    test('warns when cached query uses user-private storage', () {
+      const manifest = EndpointManifestMeta([
+        EndpointManifestEntry(
+          name: 'AdminEndpoint',
+          methods: [
+            MethodManifestEntry(
+              name: 'myNotes',
+              returnType: 'Future<List<Note>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(
+                entity: 'Note',
+                dataKind: 'CacheDataKind.userPrivate',
+              ),
+            ),
+          ],
+        ),
+      ]);
+
+      final diagnostics = validateEndpointManifest(manifest);
+      expect(
+        diagnostics.map((d) => d.code),
+        contains('user_private_cached_query_requires_override'),
+      );
+    });
+
+    test('warns when cached query uses encrypted storage', () {
       const manifest = EndpointManifestMeta([
         EndpointManifestEntry(
           name: 'AdminEndpoint',
@@ -70,7 +96,7 @@ void main() {
               namedParams: [],
               cachedQuery: CachedQueryMeta(
                 entity: 'UserSummary',
-                secure: true,
+                dataKind: 'CacheDataKind.encrypted',
               ),
             ),
           ],
@@ -80,7 +106,69 @@ void main() {
       final diagnostics = validateEndpointManifest(manifest);
       expect(
         diagnostics.map((d) => d.code),
-        contains('secure_cached_query_requires_override'),
+        contains('encrypted_cached_query_requires_override'),
+      );
+    });
+
+    test('errors when CachedQuery still uses removed secure argument', () {
+      const manifest = EndpointManifestMeta([
+        EndpointManifestEntry(
+          name: 'AdminEndpoint',
+          methods: [
+            MethodManifestEntry(
+              name: 'legacy',
+              returnType: 'Future<List<UserSummary>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(
+                entity: 'UserSummary',
+                dataKind: 'INVALID_secure_argument',
+              ),
+            ),
+          ],
+        ),
+      ]);
+
+      final diagnostics = validateEndpointManifest(manifest);
+      expect(
+        diagnostics.map((d) => d.code),
+        contains('secure_argument_removed'),
+      );
+    });
+
+    test('errors when the same entity uses two data kinds', () {
+      const manifest = EndpointManifestMeta([
+        EndpointManifestEntry(
+          name: 'AdminEndpoint',
+          methods: [
+            MethodManifestEntry(
+              name: 'listShared',
+              returnType: 'Future<List<Note>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(
+                entity: 'Note',
+                dataKind: 'CacheDataKind.shared',
+              ),
+            ),
+            MethodManifestEntry(
+              name: 'listPrivate',
+              returnType: 'Future<List<Note>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(
+                entity: 'Note',
+                dataKind: 'CacheDataKind.userPrivate',
+              ),
+            ),
+          ],
+        ),
+      ]);
+
+      final diagnostics = validateEndpointManifest(manifest);
+      expect(
+        diagnostics.map((d) => d.code),
+        contains('cached_query_data_kind_conflict'),
       );
     });
 

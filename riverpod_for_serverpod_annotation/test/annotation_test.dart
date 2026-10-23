@@ -22,7 +22,7 @@ void main() {
       expect(annotation.idField, 'id');
       expect(annotation.maxItems, 1000);
       expect(annotation.ttl, const Duration(minutes: 3));
-      expect(annotation.secure, isFalse);
+      expect(annotation.dataKind, CacheDataKind.shared);
       expect(annotation.byIdMethod, isNull);
       expect(annotation.mergePolicy, CacheMergePolicy.replaceEntity);
       expect(annotation.cacheVersion, 1);
@@ -35,7 +35,7 @@ void main() {
         idField: 'uuid',
         maxItems: 250,
         ttl: Duration(minutes: 10),
-        secure: true,
+        dataKind: CacheDataKind.encrypted,
         byIdMethod: 'getUserSummaryById',
         mergePolicy: CacheMergePolicy.refetchById,
         cacheVersion: 2,
@@ -45,7 +45,7 @@ void main() {
       expect(annotation.idField, 'uuid');
       expect(annotation.maxItems, 250);
       expect(annotation.ttl, const Duration(minutes: 10));
-      expect(annotation.secure, isTrue);
+      expect(annotation.dataKind, CacheDataKind.encrypted);
       expect(annotation.byIdMethod, 'getUserSummaryById');
       expect(annotation.mergePolicy, CacheMergePolicy.refetchById);
       expect(annotation.cacheVersion, 2);

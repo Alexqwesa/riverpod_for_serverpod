@@ -58,9 +58,19 @@ bool useCachedQueryAsyncNotifierSwr(
   return parseCachedQueryReturnType(unwrappedReturnType) != null;
 }
 
-String cachedQueryStorageProviderName(CachedQueryMeta cq) => cq.secure
-    ? 'generatedSecureCacheStorageProvider'
-    : 'generatedCacheStorageProvider';
+String cacheDataKindStorageProviderName(String dataKind) {
+  switch (dataKind) {
+    case 'CacheDataKind.userPrivate':
+      return 'generatedUserPrivateCacheStorageProvider';
+    case 'CacheDataKind.encrypted':
+      return 'generatedEncryptedCacheStorageProvider';
+    default:
+      return 'generatedSharedCacheStorageProvider';
+  }
+}
+
+String cachedQueryStorageProviderName(CachedQueryMeta cq) =>
+    cacheDataKindStorageProviderName(cq.dataKind);
 
 String jsonEncodeArgExpression(MyParamMeta p) {
   final normalized = p.type.replaceAll(' ', '');

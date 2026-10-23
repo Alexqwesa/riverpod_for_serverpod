@@ -56,7 +56,9 @@ CachedQueryMeta? extractCachedQueryMeta(AnnotatedNode node) {
     idField: _stringArg(args, 'idField') ?? 'id',
     maxItems: _intArg(args, 'maxItems') ?? 1000,
     ttl: _sourceArg(args, 'ttl') ?? 'Duration(minutes: 3)',
-    secure: _boolArg(args, 'secure') ?? false,
+    dataKind: args.containsKey('secure')
+        ? 'INVALID_secure_argument'
+        : (_sourceArg(args, 'dataKind') ?? 'CacheDataKind.shared'),
     byIdMethod: _stringArg(args, 'byIdMethod'),
     mergePolicy:
         _sourceArg(args, 'mergePolicy') ?? 'CacheMergePolicy.replaceEntity',

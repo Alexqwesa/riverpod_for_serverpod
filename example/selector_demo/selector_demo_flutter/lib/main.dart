@@ -28,7 +28,9 @@ Future<void> bootstrap() async {
     ProviderScope(
       overrides: [
         clientProvider.overrideWithValue(client),
-        generatedCacheStorageProvider.overrideWith((ref) async => cacheStorage),
+        generatedSharedCacheStorageProvider.overrideWith(
+          (ref) async => cacheStorage,
+        ),
         mutationRetryPersistenceStorageProvider.overrideWithValue(retryKv),
       ],
       child: const SelectorDemoApp(),

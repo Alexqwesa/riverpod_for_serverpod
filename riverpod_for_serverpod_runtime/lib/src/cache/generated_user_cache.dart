@@ -2,43 +2,45 @@ import 'package:riverpod_for_serverpod_runtime/src/cache/generated_cache_storage
 import 'package:riverpod_for_serverpod_runtime/src/cache/generated_key_value_storage.dart';
 import 'package:riverpod_for_serverpod_runtime/src/cache/namespaced_generated_cache_storage.dart';
 
-/// Namespace used for per-user private cache records.
+/// Namespace used for per-user `userPrivate` and `encrypted` cache records.
 ///
 /// Example: `user/42`.
-String generatedSecureUserNamespace(String userId) {
+String generatedUserCacheNamespace(String userId) {
   final id = userId.trim();
   if (id.isEmpty) {
     throw ArgumentError.value(
       userId,
       'userId',
-      'Secure cache namespace requires a non-empty user id.',
+      'Per-user cache namespace requires a non-empty user id.',
     );
   }
   return 'user/$id';
 }
 
 /// Wraps [inner] so entity/index keys are scoped to `user/$userId`.
-NamespacedGeneratedCacheStorage bindGeneratedSecureUserCache({
+///
+/// Use for both `CacheDataKind.userPrivate` and `CacheDataKind.encrypted`
+/// boxes. They must still be **different** underlying stores.
+NamespacedGeneratedCacheStorage bindGeneratedUserCache({
   required GeneratedCacheStorage inner,
   required String userId,
 }) {
   return NamespacedGeneratedCacheStorage(
     inner: inner,
-    namespace: generatedSecureUserNamespace(userId),
+    namespace: generatedUserCacheNamespace(userId),
   );
 }
 
 /// Deletes cache records for `user/$userId` from the underlying KV.
 ///
 /// Does not close the Hive box; call this on logout before dropping the
-/// secure provider override.
-Future<void> unbindGeneratedSecureUserCache({
+/// per-user provider overrides.
+Future<void> unbindGeneratedUserCache({
   required GeneratedKeyValueStorage storage,
   required String userId,
 }) {
   return clearGeneratedCacheNamespace(
     storage: storage,
-    namespace: generatedSecureUserNamespace(userId),
+    namespace: generatedUserCacheNamespace(userId),
   );
 }
-

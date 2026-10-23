@@ -8,7 +8,7 @@ class EntityCacheTemplate {
   final String idField;
   final int cacheVersion;
   final int maxItems;
-  final bool secure;
+  final String dataKind;
   final String? byIdMethod;
 
   /// Mirrors [@CachedQuery.mergePolicy] from the first emitted cache template
@@ -22,7 +22,7 @@ class EntityCacheTemplate {
     required this.idField,
     required this.cacheVersion,
     required this.maxItems,
-    required this.secure,
+    this.dataKind = 'CacheDataKind.shared',
     this.byIdMethod,
     this.mergePolicy = 'CacheMergePolicy.replaceEntity',
   });
@@ -64,7 +64,7 @@ class CachedQueryMeta {
   final String idField;
   final int maxItems;
   final String ttl;
-  final bool secure;
+  final String dataKind;
   final String? byIdMethod;
   final String mergePolicy;
   final int cacheVersion;
@@ -75,7 +75,7 @@ class CachedQueryMeta {
     this.idField = 'id',
     this.maxItems = 1000,
     this.ttl = 'Duration(minutes: 3)',
-    this.secure = false,
+    this.dataKind = 'CacheDataKind.shared',
     this.byIdMethod,
     this.mergePolicy = 'CacheMergePolicy.replaceEntity',
     this.cacheVersion = 1,

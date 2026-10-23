@@ -18,17 +18,18 @@ Current primitives:
 - `MemoryGeneratedCacheStorage` is useful for tests and non-persistent demos.
 - `JsonGeneratedCacheStorage` stores cache records as JSON strings on top of a
   simple `GeneratedKeyValueStorage`.
-- `generatedCacheStorageProvider` and `generatedSecureCacheStorageProvider`
-  provide memory-backed defaults for generated cached-query code. Override them
-  in apps to use persistent storage.
+- `generatedSharedCacheStorageProvider`,
+  `generatedUserPrivateCacheStorageProvider`, and
+  `generatedEncryptedCacheStorageProvider` provide memory-backed defaults for
+  generated cached-query code. Override them in apps to use persistent storage.
 - `NamespacedGeneratedCacheStorage` scopes entity/index records by namespace,
-  which is useful for per-user secure caches.
+  which is used for per-user `userPrivate` and `encrypted` caches.
 - `clearGeneratedCacheNamespace` deletes all key-value records in a namespace,
   which is useful during logout.
 - `mutationRetryQueueProvider` / `InMemoryMutationRetryQueue` for idempotent
   mutation retries after connection-style failures (used by generated commands).
 - `refreshWarningProvider` / `RefreshWarningNotifier` for aggregated failed
-  [@CachedQuery] refresh attempts and queued mutation retry warnings.
+  cached-query refresh attempts and queued mutation retry warnings.
 
 `GeneratedEntityCache<T>` supports optional `maxItems` LRU eviction. Pending-sync
 records are not evicted automatically. List reads return only fresh indexes by
@@ -45,40 +46,43 @@ Cache on the device is a **copy of server data**. Authorization stays on the
 Serverpod session.
 
 ```text
-Public catalog          User-private API data           Secrets
-(work types, enums)     (signed-in user's rows)         (tokens, passwords)
+shared                  userPrivate                     encrypted
+(work types, enums)     (signed-in user's rows)         (PII / sensitive rows)
         |                        |                              |
-   generatedCacheStorageProvider    generatedSecureCacheStorageProvider
-   (plaintext)                      encrypted Hive + user/$userId
-                                    do not cache secrets
+   generatedShared…         generatedUserPrivate…          generatedEncrypted…
+   plaintext                plaintext + user/$id           Hive AES + user/$id
+                                                       do not cache secrets
 ```
 
-`secure: true` only selects `generatedSecureCacheStorageProvider`. Both
-providers default to separate in-memory stores. That is not encryption.
+`CacheDataKind` only selects a provider. All three default to separate in-memory
+stores. That is not encryption. `userPrivate` is not encryption.
 
 Use `generatedCacheStorageOverrides` so apps do not copy this wiring by hand:
 
 ```dart
-final publicStorage = await openHiveGeneratedCacheStorage();
-final secureKv = await openHiveSecureGeneratedKeyValueStorage(
+final sharedStorage = await openHiveGeneratedCacheStorage();
+final userPrivateKv = await openHiveUserPrivateGeneratedKeyValueStorage();
+final encryptedKv = await openHiveEncryptedGeneratedKeyValueStorage(
   encryptionKey: key, // 32-byte platform key, not the session token
 );
 
 final container = ProviderContainer(
   overrides: generatedCacheStorageOverrides(
-    publicStorage: publicStorage,
-    secureKeyValue: secureKv,
+    sharedStorage: sharedStorage,
+    userPrivateKeyValue: userPrivateKv,
+    encryptedKeyValue: encryptedKv,
     userId: userId,
   ),
 );
 ```
 
-Mutation retry persistence is stored on the **secure** KV.
+Mutation retry persistence is stored on the **encrypted** KV.
 
-On logout:
+On logout, clear both per-user boxes:
 
 ```dart
-await unbindGeneratedSecureUserCache(storage: secureKv, userId: userId);
+await unbindGeneratedUserCache(storage: userPrivateKv, userId: userId);
+await unbindGeneratedUserCache(storage: encryptedKv, userId: userId);
 ```
 
 ## Sync Warnings

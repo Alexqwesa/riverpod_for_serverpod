@@ -108,7 +108,7 @@ Map<String, EntityCacheTemplate> collectEntityCacheTemplates(
         idField: cq.idField,
         cacheVersion: cq.cacheVersion,
         maxItems: cq.maxItems,
-        secure: cq.secure,
+        dataKind: cq.dataKind,
         byIdMethod: cq.byIdMethod,
         mergePolicy: cq.mergePolicy,
       );

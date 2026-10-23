@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:recase/recase.dart';
+import 'package:riverpod_for_serverpod_generator/src/cached_query_codegen.dart';
 import 'package:riverpod_for_serverpod_generator/src/types.dart';
 
 /// Emits `abstract final class Ref…Commands { … }` or empty when there are no
@@ -108,9 +109,8 @@ String _buildMutationControllerMethod({
   return buf.toString();
 }
 
-String _mutationEntityStorageProviderName(EntityCacheTemplate t) => t.secure
-    ? 'generatedSecureCacheStorageProvider'
-    : 'generatedCacheStorageProvider';
+String _mutationEntityStorageProviderName(EntityCacheTemplate t) =>
+    cacheDataKindStorageProviderName(t.dataKind);
 
 String? _mutationIdExpression(MutationCommandMeta meta, MyMethodMeta method) {
   final id = meta.idArg;

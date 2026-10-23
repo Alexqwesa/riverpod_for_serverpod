@@ -341,30 +341,31 @@ providers. Background-refresh queries use stale-while-revalidate
 `AsyncNotifier` providers; other cached queries use `FutureProvider`. Refresh
 failures are aggregated through `refreshWarningProvider`.
 
-Generated cached queries read from `generatedCacheStorageProvider`, or
-`generatedSecureCacheStorageProvider` when `secure: true`. `secure: true` only
-selects the provider; it is not encryption. Both default to in-memory stores.
-
-Keep public catalog data in the plaintext Hive box. User-private rows go in an
-encrypted box, namespaced `user/$userId`. Do not cache tokens or passwords.
+Generated cached queries read from `generatedSharedCacheStorageProvider`,
+`generatedUserPrivateCacheStorageProvider`, or
+`generatedEncryptedCacheStorageProvider` according to `@CachedQuery.dataKind`.
+The kind only selects the provider; defaults are in-memory. `userPrivate` is
+not encryption. Do not cache tokens or passwords.
 
 ```dart
-final publicStorage = await openHiveGeneratedCacheStorage();
-final secureKv = await openHiveSecureGeneratedKeyValueStorage(
+final sharedStorage = await openHiveGeneratedCacheStorage();
+final userPrivateKv = await openHiveUserPrivateGeneratedKeyValueStorage();
+final encryptedKv = await openHiveEncryptedGeneratedKeyValueStorage(
   encryptionKey: key, // 32-byte platform key, not the session token
 );
 
 final container = ProviderContainer(
   overrides: generatedCacheStorageOverrides(
-    publicStorage: publicStorage,
-    secureKeyValue: secureKv,
+    sharedStorage: sharedStorage,
+    userPrivateKeyValue: userPrivateKv,
+    encryptedKeyValue: encryptedKv,
     userId: userId,
   ),
 );
 ```
 
-That helper persists mutation retries on the secure KV. On logout call
-`unbindGeneratedSecureUserCache`.
+That helper persists mutation retries on the encrypted KV. On logout call
+`unbindGeneratedUserCache` on both per-user stores.
 
 When calling the Serverpod client directly instead of a generated mutation
 command, call the generated invalidation hook after success. The hook includes

@@ -31,17 +31,19 @@ Shipped in v3.0.0 / unreleased tree:
   - bare name = same project/module; `project:` / `module:<nickname>:`
   - unknown, malformed, and unknown-nickname refs fail and name the source method
 - Milestone A3 documented generate workflow (`3.1.0`)
-- Milestone B1 cache storage contract: public box plaintext; secure box
-  Hive AES + `user/$userId`; retry persistence on the secure KV
+- Milestone B1 cache storage contract (superseded naming): two providers
+  plus Hive AES helper. Public API is now three `CacheDataKind`s.
+- Milestone B1.1 `CacheDataKind`: `shared` / `userPrivate` / `encrypted`
+  are separate stores. `secure: true` is removed (no alias).
 
 `copy_ref_endpoints` is still required if you use `build_runner`. `generate`
 writes the root client file directly.
 
 Client cache is a working **read-through / SWR cache**, not a security boundary.
-`secure: true` only switches providers. Both default providers are in-memory
-and unencrypted. Apps should mount Hive AES + `user/$userId` on the secure
-provider via `generatedCacheStorageOverrides`. The selector demo still
-persists a plaintext public catalog box.
+`@CachedQuery.dataKind` only selects a provider. Defaults are in-memory.
+Encryption is Hive AES on the **encrypted** box only, with a platform
+32-byte key (not the session token). The selector demo still persists a
+plaintext shared catalog box.
 
 ---
 
@@ -127,19 +129,29 @@ packages are scanned.
 
 ---
 
-## Track B — Client cache: clear and secure
+## Track B — Client cache: shared, user-private, encrypted
 
 Cache data is a **copy of server data on the device**. Authorization always
 stays on the Serverpod session. Encryption here is device-at-rest, not E2E.
 
-Three classes of data, never mixed in one box:
+These are **three stores**, not one flag. Secrets are a fourth class that
+must not enter cache at all (B3).
 
 ```text
-Public catalog          User-private API data           Secrets
-(work types, enums)     (signed-in user's rows)         (tokens, passwords)
+shared                  userPrivate                     encrypted
+(work types, enums)     (signed-in user's rows)         (PII / sensitive rows)
         |                        |                              |
-   plain Hive box          encrypted + namespaced            do not cache
+   shared provider          userPrivate provider           encrypted provider
+   plaintext Hive           plaintext Hive                 Hive AES (32-byte
+   no user namespace        namespace user/$id             platform key, not
+   survives logout          cleared on logout              the session token)
+                                                       namespace user/$id
+                                                       cleared on logout
 ```
+
+Do not mix them in one box. `userPrivate` is **not** encryption. `encrypted`
+is **not** a synonym for “logged-in user”. Tokens, passwords, TOTP, session
+cookies stay out of `@CachedQuery`.
 
 ### Milestone B1 — Storage contract and helpers (done)
 
@@ -169,6 +181,42 @@ snippets by hand.
 - Namespaced user A cannot read user B
 - Opening secure storage without a key fails loudly
 
+### Milestone B1.1 — `CacheDataKind` public API (done)
+
+**Goal:** the annotation, providers, Hive openers, and helpers name the three
+stores the same way.
+
+**Do:**
+
+- Annotation: `CacheDataKind { shared, userPrivate, encrypted }`, field
+  `dataKind` (default `shared`). Remove `secure` (no deprecated alias).
+- Providers: `generatedSharedCacheStorageProvider`,
+  `generatedUserPrivateCacheStorageProvider`,
+  `generatedEncryptedCacheStorageProvider`
+- `generatedCacheStorageOverrides` takes shared JSON storage + user-private
+  KV + encrypted KV + `userId`; namespaces both per-user stores; retry
+  persistence on the **encrypted** KV
+- Hive: shared opener stays unencrypted; add user-private opener (no key);
+  rename secure opener → encrypted opener (32-byte key required)
+- Bind/unbind `user/$userId` for both per-user boxes
+- Diagnostics: leftover `secure:` is an error; `userPrivate` and `encrypted`
+  each warn to mount the matching store
+- Same entity must not be declared with two different `dataKind`s
+
+**Do not:**
+
+- Keep `secure` as a working alias
+- Encrypt the shared catalog
+- Derive the AES key from the auth token
+- Treat `userPrivate` as encryption
+
+**Accept when:**
+
+- Shared write is invisible to user-private and encrypted stores
+- User A cannot read user B on either per-user store
+- Encrypted opener without a 32-byte key fails
+- Generated SWR/mutation cache reads the provider that matches `dataKind`
+
 ### Milestone B2 — Login / logout lifecycle
 
 **Goal:** leftover cache cannot outlive the session that owned it.
@@ -176,22 +224,22 @@ snippets by hand.
 **Do:**
 
 ```text
-signed out  → only public cache; secure provider empty/memory
-sign in     → load/create per-user key, override secure provider + namespace
-logout      → clearGeneratedCacheNamespace('user/$id')
-              close secure box
+signed out  → shared catalog only; userPrivate + encrypted are memory/empty
+sign in     → open user-private box (plain) + encrypted box (AES key)
+              bind both as user/$id
+logout      → unbindGeneratedUserCache on both per-user KVs
+              close encrypted box (and user-private box)
               drop that user's retry-queue entries
-              public catalog may remain
+              shared catalog may remain
 ```
 
-Wire this in selector_demo (or a small dedicated example), including Hive
-cipher on the secure box.
+Wire this in selector_demo (or a small dedicated example).
 
 **Accept when:**
 
-- Logout test: secure keys for that user are gone from the KV
+- Logout test: that user's keys are gone from user-private and encrypted KVs
 - User switch does not show the previous user's cached lists
-- Public catalog still hits after logout
+- Shared catalog still hits after logout
 
 ### Milestone B3 — What not to cache
 
@@ -208,8 +256,44 @@ cipher on the secure box.
 
 **Accept when:**
 
-- Docs state the three-class model
+- Docs state shared / userPrivate / encrypted / do-not-cache
 - `idField` mismatch fails generation with a named diagnostic
+
+### Milestone B4 — Optional stale-sync warning (plan only)
+
+**Goal:** UI can say “Syncing with server, N objects still stale” without
+treating stale serving as an error.
+
+This is **opt-in**. Do not emit it from every `@CachedQuery`. Distinct from
+`refreshWarningProvider` (failed refresh + queued mutations).
+
+**Do later:**
+
+- Runtime helper that counts entity/index records past TTL on a store
+  (`staleObjectCount`), plus whether a background refresh is in flight
+- Optional notifier, e.g. `staleCacheWarningProvider`, with
+  `recordStaleServing(count)` / `clearStaleServing(sourceKey)`
+- Opt-in on the query (`reportStale: true`) **or** an app-level reporter
+  override — generated SWR calls it when returning a cache hit and clears
+  it when `_fetchAndUpdate` succeeds
+- Serving expired indexes (`readStaleList` / `allowStale: true`) should
+  count; a still-fresh SWR hit that is only revalidating may count as
+  `isSyncing` with `staleObjectCount == 0` or be ignored (pick one in
+  implementation and document it)
+- Example UI copy: `Syncing with server, $n objects still stale`
+
+**Do not:**
+
+- Fold this into `failedRefreshCount`
+- Turn it on for every cached query by default
+- Block the UI on stale counts
+- Invent a second copy of entity JSON just to compute staleness
+
+**Accept when:**
+
+- Opt-in query serving 10 stale rows then completing refresh → 10 then 0
+- Queries without the flag never touch the notifier
+- Tests cover zero, many, and refresh-completed
 
 ---
 
@@ -233,8 +317,10 @@ A1 types/imports
   → A2 cross-module invalidation
   → A3 README / 3.1.0 (done)
 B1 can start in parallel with A2
-B2 after B1
+B1.1 CacheDataKind (this change) before B2
+B2 after B1.1
 B3 after B2 (idField check can ship with A1 if cheap)
+B4 stale-sync warning after B2 (optional, opt-in)
 ```
 
 Stop and reassess version number before release: if selector_demo generated

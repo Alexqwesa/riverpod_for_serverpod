@@ -3,10 +3,11 @@ import 'package:riverpod_for_serverpod_runtime/riverpod_for_serverpod_runtime.da
 
 import 'hive_generated_key_value_storage.dart';
 
-/// Opens the unencrypted **public catalog** box.
+/// Opens the unencrypted **shared catalog** box.
 ///
-/// Do not pass [encryptionKey] here. User-private cache uses
-/// [openHiveSecureGeneratedKeyValueStorage].
+/// Do not pass [encryptionKey] here. Per-user plaintext cache uses
+/// [openHiveUserPrivateGeneratedKeyValueStorage]. Sensitive rows use
+/// [openHiveEncryptedGeneratedKeyValueStorage].
 Future<HiveGeneratedKeyValueStorage> openHiveGeneratedKeyValueStorage({
   String boxName = 'generated_cache',
   String? path,
@@ -45,24 +46,39 @@ Future<JsonGeneratedCacheStorage> openHiveGeneratedCacheStorage({
   return JsonGeneratedCacheStorage(keyValueStorage);
 }
 
+/// Opens the plaintext box for `CacheDataKind.userPrivate`.
+///
+/// No encryption key. Wrap with [bindGeneratedUserCache] before mounting as
+/// `generatedUserPrivateCacheStorageProvider`.
+Future<HiveGeneratedKeyValueStorage>
+    openHiveUserPrivateGeneratedKeyValueStorage({
+  String boxName = 'generated_user_private_cache',
+  String? path,
+}) {
+  return openHiveGeneratedKeyValueStorage(
+    boxName: boxName,
+    path: path,
+  );
+}
+
 const hiveAesKeyLength = 32;
 
-const _secureCacheRequiresKey =
-    'Secure Hive cache requires a 32-byte encryptionKey (or encryptionCipher). '
+const _encryptedCacheRequiresKey =
+    'Encrypted Hive cache requires a 32-byte encryptionKey (or encryptionCipher). '
     'Provide a platform-stored key; do not derive it from the session token.';
 
-/// Opens the encrypted box for `@CachedQuery(secure: true)`.
+/// Opens the encrypted box for `CacheDataKind.encrypted`.
 ///
 /// Requires a 32-byte [encryptionKey] (or [encryptionCipher]). The key must
 /// come from platform storage, not the session token.
-Future<HiveGeneratedKeyValueStorage> openHiveSecureGeneratedKeyValueStorage({
-  String boxName = 'generated_secure_cache',
+Future<HiveGeneratedKeyValueStorage> openHiveEncryptedGeneratedKeyValueStorage({
+  String boxName = 'generated_encrypted_cache',
   String? path,
   HiveCipher? encryptionCipher,
   List<int>? encryptionKey,
 }) async {
   if (encryptionCipher == null && encryptionKey == null) {
-    throw ArgumentError(_secureCacheRequiresKey);
+    throw ArgumentError(_encryptedCacheRequiresKey);
   }
   return openHiveGeneratedKeyValueStorage(
     boxName: boxName,
@@ -72,17 +88,17 @@ Future<HiveGeneratedKeyValueStorage> openHiveSecureGeneratedKeyValueStorage({
   );
 }
 
-/// Encrypted JSON cache over [openHiveSecureGeneratedKeyValueStorage].
+/// Encrypted JSON cache over [openHiveEncryptedGeneratedKeyValueStorage].
 ///
-/// Still wrap with [bindGeneratedSecureUserCache] before mounting as
-/// `generatedSecureCacheStorageProvider`.
-Future<JsonGeneratedCacheStorage> openHiveSecureGeneratedCacheStorage({
-  String boxName = 'generated_secure_cache',
+/// Still wrap with [bindGeneratedUserCache] before mounting as
+/// `generatedEncryptedCacheStorageProvider`.
+Future<JsonGeneratedCacheStorage> openHiveEncryptedGeneratedCacheStorage({
+  String boxName = 'generated_encrypted_cache',
   String? path,
   HiveCipher? encryptionCipher,
   List<int>? encryptionKey,
 }) async {
-  final keyValueStorage = await openHiveSecureGeneratedKeyValueStorage(
+  final keyValueStorage = await openHiveEncryptedGeneratedKeyValueStorage(
     boxName: boxName,
     path: path,
     encryptionCipher: encryptionCipher,

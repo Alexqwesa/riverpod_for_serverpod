@@ -90,7 +90,7 @@ Future<List<UserSummary>> listUsers(Session session) async => [];
       expect(meta.idField, 'id');
       expect(meta.maxItems, 1000);
       expect(meta.ttl, 'Duration(minutes: 3)');
-      expect(meta.secure, isFalse);
+      expect(meta.dataKind, 'CacheDataKind.shared');
       expect(meta.byIdMethod, isNull);
       expect(meta.mergePolicy, 'CacheMergePolicy.replaceEntity');
       expect(meta.cacheVersion, 1);
@@ -104,7 +104,7 @@ Future<List<UserSummary>> listUsers(Session session) async => [];
   idField: 'uuid',
   maxItems: 250,
   ttl: Duration(minutes: 10),
-  secure: true,
+  dataKind: CacheDataKind.encrypted,
   byIdMethod: 'getUserSummaryById',
   mergePolicy: CacheMergePolicy.refetchById,
   cacheVersion: 2,
@@ -120,11 +120,23 @@ Future<List<UserSummary>> listUsers(Session session) async => [];
       expect(meta.idField, 'uuid');
       expect(meta.maxItems, 250);
       expect(meta.ttl, 'Duration(minutes: 10)');
-      expect(meta.secure, isTrue);
+      expect(meta.dataKind, 'CacheDataKind.encrypted');
       expect(meta.byIdMethod, 'getUserSummaryById');
       expect(meta.mergePolicy, 'CacheMergePolicy.refetchById');
       expect(meta.cacheVersion, 2);
       expect(meta.backgroundRefresh, isFalse);
+    });
+
+    test('marks removed secure argument as invalid', () {
+      const source = '''
+@CachedQuery(entity: UserSummary, secure: true)
+Future<List<UserSummary>> listUsers(Session session) async => [];
+''';
+      final parsed = parseString(content: source);
+      final node = parsed.unit.declarations.first;
+      final meta = extractCachedQueryMeta(node)!;
+
+      expect(meta.dataKind, 'INVALID_secure_argument');
     });
   });
 

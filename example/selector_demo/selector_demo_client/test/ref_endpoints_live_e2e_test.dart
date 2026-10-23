@@ -62,7 +62,7 @@ void main() {
     return ProviderContainer(
       overrides: [
         clientProvider.overrideWithValue(Client('http://127.0.0.1:8080/')),
-        generatedCacheStorageProvider.overrideWith(
+        generatedSharedCacheStorageProvider.overrideWith(
           (ref) async => MemoryGeneratedCacheStorage(),
         ),
       ],

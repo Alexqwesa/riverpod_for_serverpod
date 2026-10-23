@@ -160,7 +160,7 @@ void main() {
         refWatchBlock: 'ref.ignore();',
       )!;
       expect(src, contains('GeneratedEntityCache<Role>'));
-      expect(src, contains('generatedCacheStorageProvider'));
+      expect(src, contains('generatedSharedCacheStorageProvider'));
       expect(src, contains('readList(indexKey)'));
       expect(src, contains('putList(indexKey, result'));
       expect(src, contains('clearRefreshFailures'));
@@ -208,8 +208,9 @@ void main() {
           backgroundRefresh: false,
         ),
       );
-      final code =
-          buildZeroParamField(m, 'List<Role>', '', 'admin').assignment.toString();
+      final code = buildZeroParamField(m, 'List<Role>', '', 'admin')
+          .assignment
+          .toString();
       expect(code, contains('ref.cacheFor(const Duration(minutes: 10))'));
       expect(code, contains('ttl: Duration(minutes: 10)'));
       expect(code, isNot(contains('ref.cacheFor(const Duration(minutes: 3))')));
@@ -241,7 +242,7 @@ void main() {
       expect(src, contains('ttl: Duration(minutes: 10)'));
     });
 
-    test('CachedQuery secure SWR notifier reads secure storage', () {
+    test('CachedQuery encrypted SWR notifier reads encrypted storage', () {
       final m = MyMethodMeta(
         'listRoles',
         'Future<List<Role>>',
@@ -250,7 +251,10 @@ void main() {
         false,
         false,
         innerProviderName: 'RefAdminEndpoint',
-        cachedQuery: const CachedQueryMeta(entity: 'Role', secure: true),
+        cachedQuery: const CachedQueryMeta(
+          entity: 'Role',
+          dataKind: 'CacheDataKind.encrypted',
+        ),
       );
       expect(
         buildZeroParamField(m, 'List<Role>', '', 'admin').assignment.toString(),
@@ -263,8 +267,34 @@ void main() {
         host: swrNotifierHostParams(m),
         refWatchBlock: '',
       )!;
-      expect(src, contains('generatedSecureCacheStorageProvider'));
+      expect(src, contains('generatedEncryptedCacheStorageProvider'));
     });
+
+    test('CachedQuery user-private SWR notifier reads user-private storage',
+        () {
+      final m = MyMethodMeta(
+        'listRoles',
+        'Future<List<Role>>',
+        [],
+        [],
+        false,
+        false,
+        innerProviderName: 'RefAdminEndpoint',
+        cachedQuery: const CachedQueryMeta(
+          entity: 'Role',
+          dataKind: 'CacheDataKind.userPrivate',
+        ),
+      );
+      final src = buildCachedQueryNotifierSource(
+        m: m,
+        clientField: 'admin',
+        returnType: 'List<Role>',
+        host: swrNotifierHostParams(m),
+        refWatchBlock: '',
+      )!;
+      expect(src, contains('generatedUserPrivateCacheStorageProvider'));
+    });
+
     test('timeout suffix added when timeout is set', () {
       final m = MyMethodMeta(
         'getData',

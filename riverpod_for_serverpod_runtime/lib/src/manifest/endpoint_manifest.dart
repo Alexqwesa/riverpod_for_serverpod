@@ -1,5 +1,13 @@
 /// Policy for how mutations refresh cached entities (mirrors the annotation
 /// package `CacheMergePolicy`).
+/// Which on-device store a cached query uses (mirrors the annotation
+/// package `CacheDataKind`).
+enum CacheDataKind {
+  shared,
+  userPrivate,
+  encrypted,
+}
+
 enum CacheMergePolicy {
   /// Reload via `byId` before caching (mutation response ignored for cache write).
   refetchById,
@@ -124,7 +132,7 @@ class CachedQueryInfo {
   final String idField;
   final int maxItems;
   final Duration ttl;
-  final bool secure;
+  final CacheDataKind dataKind;
   final String? byIdMethod;
   final CacheMergePolicy mergePolicy;
   final int cacheVersion;
@@ -135,7 +143,7 @@ class CachedQueryInfo {
     this.idField = 'id',
     this.maxItems = 1000,
     this.ttl = const Duration(minutes: 3),
-    this.secure = false,
+    this.dataKind = CacheDataKind.shared,
     this.byIdMethod,
     this.mergePolicy = CacheMergePolicy.replaceEntity,
     this.cacheVersion = 1,

@@ -17,13 +17,18 @@ Marks a read endpoint for generated entity/index cache providers (SWR
 
 `ttl` drives both the entity-index TTL and Riverpod `ref.cacheFor` keepAlive.
 
+`dataKind` selects the on-device store: `CacheDataKind.shared` (default
+catalog), `userPrivate` (plaintext, `user/$id`, cleared on logout), or
+`encrypted` (Hive AES + `user/$id`). `userPrivate` is not encryption. Do not
+cache tokens or passwords.
+
 ```dart
 @CachedQuery(
   entity: UserSummary,
   idField: 'id',
   maxItems: 1000,
   ttl: Duration(minutes: 3),
-  secure: true,
+  dataKind: CacheDataKind.encrypted,
   byIdMethod: 'getUserSummaryById',
 )
 Future<List<UserSummary>> listUsersByRole(

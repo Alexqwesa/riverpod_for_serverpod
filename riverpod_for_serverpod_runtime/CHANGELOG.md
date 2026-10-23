@@ -1,10 +1,12 @@
 ## Unreleased
 
-- Documented the public vs secure cache contract. `secure: true` only selects
-  `generatedSecureCacheStorageProvider`; it is not encryption.
-- Added `generatedCacheStorageOverrides`, `bindGeneratedSecureUserCache`, and
-  `unbindGeneratedSecureUserCache`. Mutation retry persistence is mounted on
-  the secure key-value store.
+- Split cache storage into `CacheDataKind.shared`, `userPrivate`, and
+  `encrypted` (`generatedSharedCacheStorageProvider`,
+  `generatedUserPrivateCacheStorageProvider`,
+  `generatedEncryptedCacheStorageProvider`). `secure` is removed.
+- Added `generatedCacheStorageOverrides`, `bindGeneratedUserCache`, and
+  `unbindGeneratedUserCache`. Mutation retry persistence is mounted on
+  the encrypted key-value store.
 - Requires `riverpod` 3.
 
 ## 3.0.0

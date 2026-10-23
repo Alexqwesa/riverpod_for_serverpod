@@ -1,3 +1,8 @@
+## Unreleased
+
+- Route `@CachedQuery` storage through `CacheDataKind.shared`, `userPrivate`,
+  and `encrypted`. `secure: true` is an error (`secure_argument_removed`).
+
 ## 3.1.0
 
 - Recognize `@KeepAliveFor` on plain read endpoint methods while continuing to support the deprecated `@CacheTtl` annotation.

@@ -20,7 +20,7 @@ void main() {
               ],
               cachedQuery: CachedQueryMeta(
                 entity: 'UserSummary',
-                secure: true,
+                dataKind: 'CacheDataKind.encrypted',
                 byIdMethod: 'getUserSummaryById',
               ),
             ),
@@ -64,7 +64,7 @@ void main() {
           code, contains('const generatedEndpointManifest = EndpointManifest'));
       expect(code, contains('name: "AdminEndpoint"'));
       expect(code, contains('entity: "UserSummary"'));
-      expect(code, contains('secure: true'));
+      expect(code, contains('dataKind: CacheDataKind.encrypted'));
       expect(code, contains('byIdMethod: "getUserSummaryById"'));
       expect(code, contains('mutationCommand: MutationCommandInfo'));
       expect(code, contains('endpoint: "UserEndpoint"'));

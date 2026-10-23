@@ -37,6 +37,23 @@ enum CacheMergePolicy {
   replaceEntity,
 }
 
+/// Which on-device store a [@CachedQuery] uses.
+///
+/// These are three different boxes. [userPrivate] is not encryption.
+/// [encrypted] is Hive AES at rest, not a synonym for “logged-in user”.
+/// Tokens, passwords, and session cookies must not be cached at all.
+enum CacheDataKind {
+  /// Catalog / lookup data. Plaintext, no user namespace, survives logout.
+  shared,
+
+  /// Signed-in user's rows. Plaintext, namespaced `user/$id`, cleared on logout.
+  userPrivate,
+
+  /// Sensitive rows. Hive AES (platform 32-byte key, not the session token),
+  /// namespaced `user/$id`, cleared on logout.
+  encrypted,
+}
+
 /// Whether a mutation command should optimistically update local entity cache
 /// entries before the server responds.
 ///
@@ -126,7 +143,7 @@ enum DialogPolicy {
 /// **Where:** only on Serverpod endpoint **methods** whose first parameter is
 /// `Session session`, returning a `Future` (typically lists or entity rows).
 ///
-/// **Codegen:** drives cache keys, TTL/`cacheFor`, optional secure storage,
+/// **Codegen:** drives cache keys, TTL/`cacheFor`, [dataKind] storage,
 /// `GeneratedEntityCache` wiring, and whether the provider uses stale-while-
 /// revalidate ([backgroundRefresh]) vs a plain `FutureProvider`. [mergePolicy]
 /// is folded into the per-entity cache template and affects how **mutations**
@@ -169,9 +186,10 @@ class CachedQuery {
   /// `@CachedQuery` method.
   final Duration ttl;
 
-  /// When true, generated storage uses the secure cache flavor from runtime
-  /// (e.g. sensitive rows).
-  final bool secure;
+  /// Which on-device store generated providers read and write.
+  ///
+  /// Defaults to [CacheDataKind.shared]. See [CacheDataKind].
+  final CacheDataKind dataKind;
 
   /// Optional endpoint **method name** on the same class used to load a single
   /// entity by id (for refetch / merge flows). Must match a real method name if
@@ -199,7 +217,7 @@ class CachedQuery {
     this.idField = 'id',
     this.maxItems = 1000,
     this.ttl = const Duration(minutes: 3),
-    this.secure = false,
+    this.dataKind = CacheDataKind.shared,
     this.byIdMethod,
     this.mergePolicy = CacheMergePolicy.replaceEntity,
     this.cacheVersion = 1,
