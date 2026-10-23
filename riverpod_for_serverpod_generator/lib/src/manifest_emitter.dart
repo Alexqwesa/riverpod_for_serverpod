@@ -69,6 +69,7 @@ CachedQueryInfo(
             mergePolicy: ${meta.mergePolicy},
             cacheVersion: ${meta.cacheVersion},
             backgroundRefresh: ${meta.backgroundRefresh},
+            reportStale: ${meta.reportStale},
           )''';
 }
 

@@ -633,5 +633,36 @@ void main() {
         isNot(contains('listSessions')),
       );
     });
+
+    test('reportStale without background refresh warns', () {
+      const manifest = EndpointManifestMeta([
+        EndpointManifestEntry(
+          name: 'IssueEndpoint',
+          methods: [
+            MethodManifestEntry(
+              name: 'listIssues',
+              returnType: 'Future<List<Issue>>',
+              positionalParams: [],
+              namedParams: [],
+              cachedQuery: CachedQueryMeta(
+                entity: 'Issue',
+                backgroundRefresh: false,
+                reportStale: true,
+              ),
+            ),
+          ],
+        ),
+      ]);
+
+      final diagnostics = validateEndpointManifest(manifest);
+      expect(
+        diagnostics.single.code,
+        'report_stale_requires_background_refresh',
+      );
+      expect(
+        diagnostics.single.severity,
+        ManifestDiagnosticSeverity.warning,
+      );
+    });
   });
 }

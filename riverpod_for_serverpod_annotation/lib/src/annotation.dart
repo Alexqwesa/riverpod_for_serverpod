@@ -212,6 +212,14 @@ class CachedQuery {
   /// auto-dispose `FutureProvider` without background refresh.
   final bool backgroundRefresh;
 
+  /// When true, a stale-while-revalidate hit that serves an expired index
+  /// reports that id count on `staleCacheWarningProvider` and clears it after
+  /// the background refresh succeeds.
+  ///
+  /// Default is false. A still-fresh cache hit does not report. Requires
+  /// [backgroundRefresh]. This is separate from failed-refresh warnings.
+  final bool reportStale;
+
   const CachedQuery({
     required this.entity,
     this.idField = 'id',
@@ -222,6 +230,7 @@ class CachedQuery {
     this.mergePolicy = CacheMergePolicy.replaceEntity,
     this.cacheVersion = 1,
     this.backgroundRefresh = true,
+    this.reportStale = false,
   });
 }
 

@@ -64,6 +64,7 @@ CachedQueryMeta? extractCachedQueryMeta(AnnotatedNode node) {
         _sourceArg(args, 'mergePolicy') ?? 'CacheMergePolicy.replaceEntity',
     cacheVersion: _intArg(args, 'cacheVersion') ?? 1,
     backgroundRefresh: _boolArg(args, 'backgroundRefresh') ?? true,
+    reportStale: _boolArg(args, 'reportStale') ?? false,
   );
 }
 

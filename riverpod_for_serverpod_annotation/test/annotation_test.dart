@@ -27,6 +27,7 @@ void main() {
       expect(annotation.mergePolicy, CacheMergePolicy.replaceEntity);
       expect(annotation.cacheVersion, 1);
       expect(annotation.backgroundRefresh, isTrue);
+      expect(annotation.reportStale, isFalse);
     });
 
     test('supports explicit cache configuration', () {

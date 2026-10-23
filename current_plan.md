@@ -43,6 +43,9 @@ Shipped in v3.0.0 / unreleased tree:
   encrypted / do-not-cache. `cached_secret` warns on secret-like cached
   query names. `missing_id_field` fails generation when `idField` is absent
   from a known protocol model.
+- Milestone B4 opt-in stale warning: `reportStale` (default false) serves an
+  expired index and records `staleCacheWarningProvider`. Fresh revalidation
+  is ignored. Successful refresh clears that source.
 
 `copy_ref_endpoints` is still required if you use `build_runner`. `generate`
 writes the root client file directly.
@@ -276,7 +279,7 @@ throws on the error. `build_runner` logs both.
 - Docs state shared / userPrivate / encrypted / do-not-cache
 - `idField` mismatch fails generation with a named diagnostic
 
-### Milestone B4 — Optional stale-sync warning (plan only)
+### Milestone B4 — Optional stale-sync warning (done)
 
 **Goal:** UI can say “Syncing with server, N objects still stale” without
 treating stale serving as an error.
@@ -305,6 +308,13 @@ This is **opt-in**. Do not emit it from every `@CachedQuery`. Distinct from
 - Turn it on for every cached query by default
 - Block the UI on stale counts
 - Invent a second copy of entity JSON just to compute staleness
+
+Shipped: `@CachedQuery.reportStale` defaults to false. Generated SWR with the
+flag reads `allowStale: true`, records `staleObjectCount` from the expired
+index ids, and clears that source when `_fetchAndUpdate` succeeds. A failed
+background refresh keeps the count and clears `isSyncing`. A still-fresh hit
+is ignored. `reportStale` with `backgroundRefresh: false` warns
+(`report_stale_requires_background_refresh`).
 
 **Accept when:**
 
@@ -337,7 +347,7 @@ B1 can start in parallel with A2
 B1.1 CacheDataKind (done)
 B2 login/logout (done)
 B3 what not to cache (done)
-B4 stale-sync warning after B2 (optional, opt-in)
+B4 stale-sync warning (done)
 ```
 
 Stop and reassess version number before release: if selector_demo generated

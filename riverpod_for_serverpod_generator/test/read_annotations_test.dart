@@ -95,6 +95,7 @@ Future<List<UserSummary>> listUsers(Session session) async => [];
       expect(meta.mergePolicy, 'CacheMergePolicy.replaceEntity');
       expect(meta.cacheVersion, 1);
       expect(meta.backgroundRefresh, isTrue);
+      expect(meta.reportStale, isFalse);
     });
 
     test('extracts explicit cached query metadata', () {
@@ -109,6 +110,7 @@ Future<List<UserSummary>> listUsers(Session session) async => [];
   mergePolicy: CacheMergePolicy.refetchById,
   cacheVersion: 2,
   backgroundRefresh: false,
+  reportStale: true,
 )
 Future<List<UserSummary>> listUsers(Session session) async => [];
 ''';
@@ -125,6 +127,7 @@ Future<List<UserSummary>> listUsers(Session session) async => [];
       expect(meta.mergePolicy, 'CacheMergePolicy.refetchById');
       expect(meta.cacheVersion, 2);
       expect(meta.backgroundRefresh, isFalse);
+      expect(meta.reportStale, isTrue);
     });
 
     test('marks removed secure argument as invalid', () {

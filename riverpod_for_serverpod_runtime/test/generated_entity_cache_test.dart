@@ -120,6 +120,24 @@ void main() {
       expect(await cache.readStaleList('listUsers'), isNull);
     });
 
+    test('staleObjectCount uses expired index ids', () async {
+      await cache.putList(
+        'listUsers',
+        [
+          for (var id = 1; id <= 10; id++) TestUser(id: id, name: 'User $id'),
+        ],
+        ttl: const Duration(minutes: 3),
+      );
+
+      expect(await cache.staleObjectCount('listUsers'), 0);
+      expect(await cache.staleObjectCount('missing'), 0);
+
+      now = now.add(const Duration(minutes: 4));
+      await storage.deleteEntity('TestUser', '1');
+
+      expect(await cache.staleObjectCount('listUsers'), 10);
+    });
+
     test(
       'cacheVersion mismatch ignores old entity and index records',
       () async {

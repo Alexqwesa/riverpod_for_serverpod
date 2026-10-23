@@ -69,6 +69,7 @@ class CachedQueryMeta {
   final String mergePolicy;
   final int cacheVersion;
   final bool backgroundRefresh;
+  final bool reportStale;
 
   const CachedQueryMeta({
     required this.entity,
@@ -80,6 +81,7 @@ class CachedQueryMeta {
     this.mergePolicy = 'CacheMergePolicy.replaceEntity',
     this.cacheVersion = 1,
     this.backgroundRefresh = true,
+    this.reportStale = false,
   });
 }
 

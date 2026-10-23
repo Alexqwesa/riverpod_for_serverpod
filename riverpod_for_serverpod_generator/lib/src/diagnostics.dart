@@ -155,6 +155,19 @@ List<ManifestDiagnostic> _validateCachedQuery(
 
   diagnostics.addAll(_validateCacheDataKind(endpoint, method, cachedQuery));
 
+  if (cachedQuery.reportStale && !cachedQuery.backgroundRefresh) {
+    diagnostics.add(
+      _diagnostic(
+        endpoint,
+        method,
+        'report_stale_requires_background_refresh',
+        'reportStale needs backgroundRefresh so a stale hit can refresh '
+            'and clear staleCacheWarningProvider. A one-shot FutureProvider '
+            'would leave the count stuck.',
+      ),
+    );
+  }
+
   return diagnostics;
 }
 

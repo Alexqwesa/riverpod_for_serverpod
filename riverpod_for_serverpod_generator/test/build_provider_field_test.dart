@@ -168,6 +168,37 @@ void main() {
       expect(src, contains('AsyncData(fresh)'));
       expect(src, contains('refreshWarningProvider'));
       expect(src, contains("sourceKey: r'RefAdminEndpoint.listRoles'"));
+      expect(src, isNot(contains('staleCacheWarningProvider')));
+    });
+
+    test('reportStale serves an expired index and reports the id count', () {
+      final m = MyMethodMeta(
+        'listRoles',
+        'Future<List<Role>>',
+        [],
+        [],
+        false,
+        false,
+        innerProviderName: 'RefAdminEndpoint',
+        cachedQuery: const CachedQueryMeta(
+          entity: 'Role',
+          reportStale: true,
+        ),
+      );
+      final src = buildCachedQueryNotifierSource(
+        m: m,
+        clientField: 'admin',
+        returnType: 'List<Role>',
+        host: swrNotifierHostParams(m),
+        refWatchBlock: 'ref.ignore();',
+      )!;
+      expect(src, contains('readList(indexKey, allowStale: true)'));
+      expect(src, contains('cache.staleObjectCount(indexKey)'));
+      expect(src, contains('staleCacheWarningProvider'));
+      expect(src, contains('recordStaleServing'));
+      expect(src, contains('clearStaleServing'));
+      expect(src, contains('finishStaleRefresh'));
+      expect(src, contains('if (staleCount > 0)'));
     });
 
     test('CachedQuery backgroundRefresh false keeps FutureProvider cache path',

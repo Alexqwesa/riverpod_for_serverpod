@@ -18,4 +18,6 @@ export 'src/retry/in_memory_mutation_retry_queue.dart';
 export 'src/retry/mutation_retry_persistence.dart';
 export 'src/warnings/refresh_warning_state.dart';
 export 'src/warnings/refresh_warning_notifier.dart';
+export 'src/warnings/stale_cache_warning_state.dart';
+export 'src/warnings/stale_cache_warning_notifier.dart';
 export 'src/validation/generated_command_validation.dart';

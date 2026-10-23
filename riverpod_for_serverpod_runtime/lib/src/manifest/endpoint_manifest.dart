@@ -137,6 +137,7 @@ class CachedQueryInfo {
   final CacheMergePolicy mergePolicy;
   final int cacheVersion;
   final bool backgroundRefresh;
+  final bool reportStale;
 
   const CachedQueryInfo({
     required this.entity,
@@ -148,6 +149,7 @@ class CachedQueryInfo {
     this.mergePolicy = CacheMergePolicy.replaceEntity,
     this.cacheVersion = 1,
     this.backgroundRefresh = true,
+    this.reportStale = false,
   });
 }
 

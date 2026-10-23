@@ -23,6 +23,28 @@ String? buildCachedQueryNotifierSource({
       'ref.watch(clientProvider).$clientField.${m.name}(${host.rpcArgs})$timeout';
   final cacheFor = 'ref.cacheFor(const ${keepAliveTtlExpression(m)});';
   final srcKey = '${m.innerProviderName}.${m.name}';
+  final reportStale = cq.reportStale;
+  final clearStale = reportStale
+      ? "\n    ref.read(staleCacheWarningProvider.notifier).clearStaleServing(r'$srcKey');"
+      : '';
+  final finishStale = reportStale
+      ? '''
+      ref.read(staleCacheWarningProvider.notifier).finishStaleRefresh(
+            sourceKey: r'$srcKey',
+          );'''
+      : '';
+  final readListArgs = reportStale ? 'indexKey, allowStale: true' : 'indexKey';
+  final recordStale = reportStale
+      ? '''
+      final staleCount = await cache.staleObjectCount(indexKey);
+      if (staleCount > 0) {
+        ref.read(staleCacheWarningProvider.notifier).recordStaleServing(
+              sourceKey: r'$srcKey',
+              count: staleCount,
+            );
+      }
+'''
+      : '';
 
   final ctor = host.instanceFields.isEmpty
       ? ''
@@ -71,7 +93,7 @@ $cacheOpenRead
     final result = await $rpc;
     $putBlock
     $cacheFor
-    ref.read(refreshWarningProvider.notifier).clearRefreshFailures();
+    ref.read(refreshWarningProvider.notifier).clearRefreshFailures();$clearStale
     return result;
   }
 
@@ -85,7 +107,7 @@ $cacheOpenRead
       ref.read(refreshWarningProvider.notifier).recordFailure(
             sourceKey: r'$srcKey',
             error: e,
-          );
+          );$finishStale
     }
   }
 
@@ -93,10 +115,10 @@ $cacheOpenRead
   Future<$returnType> build() async {
     $refWatchBlock
 $prelude$cacheOpenWatch
-    final cachedList = await cache.readList(indexKey);
+    final cachedList = await cache.readList($readListArgs);
     if ($cachedHitCond) {
       $cacheFor
-      Future.microtask(() => _refreshInBackground());
+$recordStale      Future.microtask(() => _refreshInBackground());
       return $cachedReturn;
     }
     try {

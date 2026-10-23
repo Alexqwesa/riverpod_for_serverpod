@@ -115,6 +115,14 @@ after queue schedule, retry, cancel, and clear operations. Generated cached
 queries clear refresh-failure warnings after a successful remote refresh while
 preserving queued mutation warnings.
 
+`staleCacheWarningProvider` is separate and opt-in. Set
+`@CachedQuery(reportStale: true)` on a background-refresh query. When that
+query serves an expired index, it records `staleObjectCount` (the index id
+count) and `isSyncing`. A successful refresh clears that source. A failed
+refresh keeps the count and clears `isSyncing`. A still-fresh cache hit does
+not touch the notifier. Queries without the flag never do. UI copy while
+syncing: `Syncing with server, $n objects still stale`.
+
 ```dart
 final warning = ref.watch(refreshWarningProvider);
 

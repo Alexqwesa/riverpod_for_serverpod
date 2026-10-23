@@ -339,7 +339,10 @@ On connection-like failures, the command can enqueue work on `mutationRetryQueue
 **[@CachedQuery](riverpod_for_serverpod_annotation)** reads use generated cache-aware
 providers. Background-refresh queries use stale-while-revalidate
 `AsyncNotifier` providers; other cached queries use `FutureProvider`. Refresh
-failures are aggregated through `refreshWarningProvider`.
+failures are aggregated through `refreshWarningProvider`. Opt-in
+`@CachedQuery(reportStale: true)` reports expired rows on
+`staleCacheWarningProvider` (`Syncing with server, N objects still stale`).
+A fresh revalidation does not. Queries without the flag never touch it.
 
 Generated cached queries read from `generatedSharedCacheStorageProvider`,
 `generatedUserPrivateCacheStorageProvider`, or

@@ -124,6 +124,20 @@ class GeneratedEntityCache<T> {
     return entities;
   }
 
+  /// Ids on [indexKey] when that index is past TTL.
+  ///
+  /// Fresh, missing, and wrong-version indexes count as 0. Reads the index
+  /// only, not entity JSON.
+  Future<int> staleObjectCount(String indexKey) async {
+    final index = await storage.readIndex(entityType, indexKey);
+    if (index == null ||
+        index.cacheVersion != cacheVersion ||
+        index.isFresh(now())) {
+      return 0;
+    }
+    return index.ids.length;
+  }
+
   Future<List<T>?> readStaleList(String indexKey) {
     return readList(indexKey, allowStale: true);
   }
