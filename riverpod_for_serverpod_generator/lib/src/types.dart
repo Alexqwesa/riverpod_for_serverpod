@@ -1,5 +1,7 @@
 // file: tool/codegen/meta.dart
 
+import 'package:riverpod_for_serverpod_generator/src/model/generated_type.dart';
+
 class EntityCacheTemplate {
   final String elementType;
   final String entityTypeKey;
@@ -233,8 +235,14 @@ class MyParamMeta {
   final String name;
   final String type; // e.g. 'int?', 'bool', 'String?'
   final String? defaultValue; // raw default literal text from code, or null
+  final GeneratedType? generatedType;
 
-  const MyParamMeta(this.name, this.type, this.defaultValue);
+  const MyParamMeta(
+    this.name,
+    this.type,
+    this.defaultValue, {
+    this.generatedType,
+  });
 
   bool get isNullable => type.trim().endsWith('?');
 
@@ -256,6 +264,7 @@ String keepAliveTtlExpression(MyMethodMeta m) =>
 class MyMethodMeta {
   final String name;
   final String returnType; // may be 'Future<T>'
+  final GeneratedType? returnGeneratedType;
   final List<MyParamMeta> positionalParams;
   final List<MyParamMeta> namedParams;
   final bool hasPositionalParams;
@@ -287,6 +296,7 @@ class MyMethodMeta {
     this.namedParams,
     this.hasPositionalParams,
     this.hasNamedParams, {
+    this.returnGeneratedType,
     this.cacheTtl = 'Duration(minutes: 3)',
     this.innerProviderName = 'refERROR',
     this.timeout,
@@ -310,17 +320,69 @@ class MyMethodMeta {
     return _copy(invalidateTargets: invalidateTargets);
   }
 
+  MyMethodMeta mapGeneratedLibraries(
+    GeneratedType Function(GeneratedType type) map,
+  ) {
+    MyParamMeta mapParam(MyParamMeta param) {
+      final generated = param.generatedType;
+      if (generated == null) return param;
+      final mapped = map(generated);
+      return MyParamMeta(
+        param.name,
+        mapped.displayName,
+        param.defaultValue,
+        generatedType: mapped,
+      );
+    }
+
+    final mappedReturn =
+        returnGeneratedType == null ? null : map(returnGeneratedType!);
+    return _copy(
+      returnType: mappedReturn?.displayName ?? returnType,
+      returnGeneratedType: mappedReturn,
+      positionalParams: [for (final param in positionalParams) mapParam(param)],
+      namedParams: [for (final param in namedParams) mapParam(param)],
+    );
+  }
+
+  MyMethodMeta withEmittedTypes(String Function(GeneratedType type) emit) {
+    MyParamMeta emitParam(MyParamMeta param) {
+      final generated = param.generatedType;
+      if (generated == null) return param;
+      return MyParamMeta(
+        param.name,
+        emit(generated),
+        param.defaultValue,
+        generatedType: generated,
+      );
+    }
+
+    return _copy(
+      returnType:
+          returnGeneratedType == null ? returnType : emit(returnGeneratedType!),
+      positionalParams: [
+        for (final param in positionalParams) emitParam(param)
+      ],
+      namedParams: [for (final param in namedParams) emitParam(param)],
+    );
+  }
+
   MyMethodMeta _copy({
+    String? returnType,
+    GeneratedType? returnGeneratedType,
+    List<MyParamMeta>? positionalParams,
+    List<MyParamMeta>? namedParams,
     String? innerProviderName,
     List<String>? invalidateTargets,
   }) {
     return MyMethodMeta(
       name,
-      returnType,
-      positionalParams,
-      namedParams,
+      returnType ?? this.returnType,
+      positionalParams ?? this.positionalParams,
+      namedParams ?? this.namedParams,
       hasPositionalParams,
       hasNamedParams,
+      returnGeneratedType: returnGeneratedType ?? this.returnGeneratedType,
       cacheTtl: cacheTtl,
       innerProviderName: innerProviderName ?? this.innerProviderName,
       timeout: timeout,

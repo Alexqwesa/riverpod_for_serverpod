@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:path/path.dart' as p;
+import 'package:riverpod_for_serverpod_generator/src/analyzer/import_index.dart';
 import 'package:riverpod_for_serverpod_generator/src/analyzer/parameter_parser.dart';
+import 'package:riverpod_for_serverpod_generator/src/analyzer/type_parser.dart';
 import 'package:riverpod_for_serverpod_generator/src/ast_helpers.dart';
 import 'package:riverpod_for_serverpod_generator/src/model/endpoint_meta.dart';
 import 'package:riverpod_for_serverpod_generator/src/read_annotations.dart';
@@ -15,6 +17,7 @@ List<EndpointMeta> scanEndpointsFromSource({
   String? path,
 }) {
   final parsed = parseString(content: content, path: path);
+  final imports = ImportIndex.fromUnit(parsed.unit);
   final endpoints = <EndpointMeta>[];
 
   for (final decl in parsed.unit.declarations.whereType<ClassDeclaration>()) {
@@ -32,7 +35,7 @@ List<EndpointMeta> scanEndpointsFromSource({
 
     final methods = <MyMethodMeta>[];
     for (final member in decl.members.whereType<MethodDeclaration>()) {
-      final method = _scanMethod(className, member);
+      final method = _scanMethod(className, member, imports);
       if (method != null) methods.add(method);
     }
 
@@ -90,17 +93,26 @@ bool isGeneratedSourcePath(String path, {String? from}) {
 String _posixRelative(String path, String from) =>
     p.relative(path, from: from).replaceAll('\\', '/');
 
-MyMethodMeta? _scanMethod(String className, MethodDeclaration member) {
+MyMethodMeta? _scanMethod(
+  String className,
+  MethodDeclaration member,
+  ImportIndex imports,
+) {
   if (member.isGetter || member.isSetter) return null;
 
   final methodName = member.name.lexeme;
-  final returnType = member.returnType?.toSource() ?? '';
+  final returnGeneratedType = parseTypeAnnotation(
+    member.returnType,
+    imports: imports,
+  );
+  final returnType =
+      returnGeneratedType?.displayName ?? member.returnType?.toSource() ?? '';
   if (!returnType.startsWith('Future')) return null;
   if (methodName.startsWith('_') || hasDoNotGenerateAnnotation(member)) {
     return null;
   }
 
-  final parsedParams = parseParametersFromMethod(member);
+  final parsedParams = parseParametersFromMethod(member, imports: imports);
   if (!hasServerpodSessionParameter(parsedParams)) return null;
 
   final positionalParams = <MyParamMeta>[];
@@ -111,6 +123,7 @@ MyMethodMeta? _scanMethod(String className, MethodDeclaration member) {
       param.name,
       param.type,
       param.defaultValue ?? (param.type.trim().endsWith('?') ? 'null' : null),
+      generatedType: param.generatedType,
     );
     if (param.isNamed) {
       namedParams.add(meta);
@@ -126,6 +139,7 @@ MyMethodMeta? _scanMethod(String className, MethodDeclaration member) {
     namedParams,
     positionalParams.isNotEmpty,
     namedParams.isNotEmpty,
+    returnGeneratedType: returnGeneratedType,
     cacheTtl: extractCacheTtlLiteral(member) ?? 'Duration(minutes: 3)',
     innerProviderName: 'Ref$className',
     timeout: extractTimeoutLiteral(member),

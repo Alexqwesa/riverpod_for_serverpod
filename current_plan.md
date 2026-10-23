@@ -23,6 +23,10 @@ Shipped in v3.0.0 / unreleased tree:
   - `RefUserEndpoint` vs `RefIdentityUserEndpoint`
   - same-scope `@RefInvalidate` inside a module
   - `build_runner` still single-package compatible
+- Milestone A1 types/imports:
+  - `GeneratedType` from endpoint AST imports
+  - public `package:<name>/<name>.dart` (root protocol stays `src/protocol/protocol.dart`)
+  - import aliases only when two packages share a type name
 
 `copy_ref_endpoints` is still required if you use `build_runner`. `generate`
 writes the root client file directly.
@@ -41,7 +45,7 @@ Root server + local path module → one `ref_endpoints.dart` in the root client.
 
 Do not reopen unless a regression appears.
 
-### Milestone A1 — Types and imports across packages
+### Milestone A1 — Types and imports across packages (done)
 
 **Goal:** generated signatures compile in the root client when models come from
 the root client, a module client, or a Serverpod shared package.

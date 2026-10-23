@@ -1,4 +1,7 @@
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:riverpod_for_serverpod_generator/src/analyzer/import_index.dart';
+import 'package:riverpod_for_serverpod_generator/src/analyzer/type_parser.dart';
+import 'package:riverpod_for_serverpod_generator/src/model/generated_type.dart';
 
 class ParsedParam {
   const ParsedParam({
@@ -6,31 +9,86 @@ class ParsedParam {
     required this.type,
     required this.isNamed,
     this.defaultValue,
+    this.generatedType,
   });
 
   final String name;
   final String type;
   final bool isNamed;
   final String? defaultValue;
+  final GeneratedType? generatedType;
 }
 
 bool hasServerpodSessionParameter(List<ParsedParam> params) {
   if (params.isEmpty) return false;
+  final generated = params.first.generatedType;
+  if (generated != null) {
+    return generated.name == 'Session';
+  }
   final type = params.first.type;
   return type == 'Session' || type.endsWith('.Session');
 }
 
-List<ParsedParam> parseParametersFromMethod(MethodDeclaration method) {
+List<ParsedParam> parseParametersFromMethod(
+  MethodDeclaration method, {
+  ImportIndex? imports,
+}) {
   final parsed = <ParsedParam>[];
   final parameters = method.parameters?.parameters;
   if (parameters == null) return parsed;
   for (final parameter in parameters) {
-    final single = parseSingleParam(parameter.toSource(), parameter.isNamed);
+    final single = parseFormalParameter(
+      parameter,
+      imports: imports ?? const ImportIndex([]),
+    );
     if (single != null) {
       parsed.add(single);
     }
   }
   return parsed;
+}
+
+ParsedParam? parseFormalParameter(
+  FormalParameter parameter, {
+  required ImportIndex imports,
+}) {
+  var node = parameter;
+  String? defaultValue;
+  if (node is DefaultFormalParameter) {
+    defaultValue = node.defaultValue?.toSource();
+    node = node.parameter;
+  }
+
+  TypeAnnotation? typeAnn;
+  String? name;
+  if (node is SimpleFormalParameter) {
+    typeAnn = node.type;
+    name = node.name?.lexeme;
+  } else if (node is FieldFormalParameter) {
+    typeAnn = node.type;
+    name = node.name.lexeme;
+  } else if (node is SuperFormalParameter) {
+    typeAnn = node.type;
+    name = node.name.lexeme;
+  }
+
+  if (name == null || name.isEmpty) {
+    return parseSingleParam(parameter.toSource(), parameter.isNamed);
+  }
+
+  final generated = parseTypeAnnotation(typeAnn, imports: imports);
+  final type = generated?.displayName ?? typeAnn?.toSource() ?? '';
+  if (type.isEmpty) {
+    return parseSingleParam(parameter.toSource(), parameter.isNamed);
+  }
+
+  return ParsedParam(
+    name: name,
+    type: type,
+    isNamed: parameter.isNamed,
+    defaultValue: defaultValue,
+    generatedType: generated,
+  );
 }
 
 ParsedParam? parseSingleParam(String source, bool isNamed) {

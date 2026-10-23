@@ -198,6 +198,84 @@ modules:
     );
   });
 
+  test('shared-package models are imported from the public barrel', () async {
+    final layout = await _MiniProject.create(
+      root,
+      includeIdentityModule: false,
+    );
+    await File(
+      p.join(layout.serverDir.path, 'lib', 'src', 'root_endpoint.dart'),
+    ).writeAsString('''
+import 'package:org_shared/org_shared.dart';
+
+class RootEndpoint extends Endpoint {
+  Future<List<Department>> listDepartments(Session session) async => [];
+}
+''');
+    final result = await generateRiverpodEndpoints(
+      GenerateOptions(serverDir: layout.serverDir),
+    );
+    expect(result.exitCode, 0);
+    expect(
+      result.source,
+      contains("import 'package:org_shared/org_shared.dart';"),
+    );
+    expect(result.source,
+        contains('FutureProvider.autoDispose<List<Department>>'));
+    expect(result.source, isNot(contains('package:org_shared/src/')));
+  });
+
+  test('colliding User types from two packages get import aliases', () async {
+    final layout = await _MiniProject.create(root);
+    await File(
+      p.join(layout.serverDir.path, 'lib', 'src', 'root_endpoint.dart'),
+    ).writeAsString('''
+import '../generated/protocol.dart';
+
+class RootEndpoint extends Endpoint {
+  Future<User> me(Session session) async => User();
+}
+
+class UserEndpoint extends Endpoint {
+  Future<List<String>> list(Session session) async => [];
+}
+''');
+    await File(
+      p.join(layout.identityServer.path, 'lib', 'src', 'user_endpoint.dart'),
+    ).writeAsString('''
+import '../generated/protocol.dart';
+
+class UserEndpoint extends Endpoint {
+  Future<User> profile(Session session) async => User();
+  Future<void> syncUsers(Session session) async {}
+  Future<List<String>> list(Session session) async => [];
+}
+''');
+    final result = await generateRiverpodEndpoints(
+      GenerateOptions(serverDir: layout.serverDir),
+    );
+    expect(result.exitCode, 0);
+    expect(
+      result.source,
+      contains("import 'package:app_client/src/protocol/protocol.dart';"),
+    );
+    expect(
+      result.source,
+      contains(
+        "import 'package:identity_client/identity_client.dart' as _identity_client;",
+      ),
+    );
+    expect(result.source, contains('FutureProvider.autoDispose<User>'));
+    expect(
+      result.source,
+      contains('FutureProvider.autoDispose<_identity_client.User>'),
+    );
+    expect(
+      result.source,
+      isNot(contains("import 'package:app_client/app_client.dart'")),
+    );
+  });
+
   test('same-scope invalidation uses the module generated class', () async {
     final layout = await _MiniProject.create(root);
     await File(

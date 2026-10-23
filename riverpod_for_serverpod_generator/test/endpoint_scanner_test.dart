@@ -48,6 +48,26 @@ class KeepEndpoint extends Endpoint {
       expect(endpoints.single.methods.map((m) => m.name), ['kept']);
     });
 
+    test('attaches libraries from endpoint imports to generated types', () {
+      const source = '''
+import 'package:org_shared/org_shared.dart';
+
+class OrgEndpoint extends Endpoint {
+  Future<List<Department>> listDepartments(Session session) async => [];
+}
+''';
+      final endpoints = scanEndpointsFromSource(content: source);
+      final method = endpoints.single.methods.single;
+      expect(method.returnGeneratedType?.name, 'Future');
+      final listType = method.returnGeneratedType!.typeArguments.single;
+      expect(listType.name, 'List');
+      expect(listType.typeArguments.single.name, 'Department');
+      expect(
+        listType.typeArguments.single.library,
+        'package:org_shared/org_shared.dart',
+      );
+    });
+
     test('stores raw invalidate targets without Ref prefix', () {
       const source = '''
 class AdminEndpoint extends Endpoint {

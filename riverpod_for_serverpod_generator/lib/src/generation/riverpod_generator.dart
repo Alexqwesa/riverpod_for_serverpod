@@ -9,6 +9,8 @@ import 'package:riverpod_for_serverpod_generator/src/build_provider_variant.dart
 import 'package:riverpod_for_serverpod_generator/src/cached_query_codegen.dart';
 import 'package:riverpod_for_serverpod_generator/src/generation/client_accessor.dart';
 import 'package:riverpod_for_serverpod_generator/src/generation/generated_names.dart';
+import 'package:riverpod_for_serverpod_generator/src/generation/import_resolver.dart';
+import 'package:riverpod_for_serverpod_generator/src/generation/type_import_allocator.dart';
 import 'package:riverpod_for_serverpod_generator/src/manifest_emitter.dart';
 import 'package:riverpod_for_serverpod_generator/src/model/endpoint_meta.dart';
 import 'package:riverpod_for_serverpod_generator/src/model/endpoint_source.dart';
@@ -176,7 +178,11 @@ String buildRiverpodLibrary({
   required String clientPackageName,
   required bool emitProviderRetry,
 }) {
-  final endpoints = bindEndpointsForGeneration(sources);
+  final mapped = mapSourcesTypeLibraries(
+    sources,
+    rootClientPackage: clientPackageName,
+  );
+  final endpoints = bindEndpointsForGeneration(mapped);
   final entityCacheTemplates = collectEntityCacheTemplates(endpoints);
   final methodToClientField = collectMethodToClientField(endpoints);
   return buildRiverpodLibraryFromBoundEndpoints(
@@ -197,16 +203,46 @@ String buildRiverpodLibraryFromBoundEndpoints({
   Map<String, EntityCacheTemplate> entityCacheTemplates = const {},
   Map<String, String> methodToClientField = const {},
 }) {
+  final preferredLibrary =
+      'package:$clientPackageName/src/protocol/protocol.dart';
+  final allocator = TypeImportAllocator();
+  for (final bound in endpoints) {
+    for (final method in bound.endpoint.methods) {
+      allocator.register(method.returnGeneratedType);
+      for (final param in method.positionalParams) {
+        allocator.register(param.generatedType);
+      }
+      for (final param in method.namedParams) {
+        allocator.register(param.generatedType);
+      }
+    }
+  }
+  allocator.finalize(preferredLibrary: preferredLibrary);
+  final emittedEndpoints = [
+    for (final bound in endpoints)
+      BoundEndpoint(
+        source: bound.source,
+        endpoint: bound.endpoint.copyWith(
+          methods: [
+            for (final method in bound.endpoint.methods)
+              method.withEmittedTypes(allocator.emit),
+          ],
+        ),
+        generatedClassName: bound.generatedClassName,
+        clientAccessor: bound.clientAccessor,
+      ),
+  ];
+
   final baseDartImports = <String>['dart:async'];
   final basePackageImports = <String>[
     'package:riverpod/riverpod.dart',
     'package:riverpod_for_serverpod_runtime/riverpod_for_serverpod_runtime.dart',
-    'package:$clientPackageName/src/protocol/protocol.dart',
+    preferredLibrary,
     'package:serverpod_auth_client/serverpod_auth_client.dart',
   ];
 
   final hookEndpoints = [
-    for (final bound in endpoints)
+    for (final bound in emittedEndpoints)
       InvalidateHookEndpoint(
         bound.endpoint.name,
         bound.endpoint.methods,
@@ -242,7 +278,7 @@ final refUpdateAllGeneratedProviders = NotifierProvider<Counter, int>(
 ${emitProviderRetry ? 'Duration? _noProviderRetry(int retryCount, Object error) => null;\n\n' : ''}${emittedRefCacheForExtension(emitProviderRetry: emitProviderRetry)}'''),
     );
 
-    for (final bound in endpoints) {
+    for (final bound in emittedEndpoints) {
       final clientField = bound.clientAccessor;
       for (final method
           in bound.endpoint.methods.where((m) => m.mutationCommand == null)) {
@@ -265,7 +301,7 @@ ${emitProviderRetry ? 'Duration? _noProviderRetry(int retryCount, Object error) 
     }
 
     b.body.addAll(
-      endpoints.map((bound) {
+      emittedEndpoints.map((bound) {
         final endpointClass = bound.endpoint.name;
         final clientField = bound.clientAccessor;
         final generatedClassName = bound.generatedClassName;
@@ -355,7 +391,7 @@ ${emitProviderRetry ? 'Duration? _noProviderRetry(int retryCount, Object error) 
       }),
     );
     b.body.addAll(
-      endpoints.expand((bound) {
+      emittedEndpoints.expand((bound) {
         final endpointClass = bound.endpoint.name;
         final clientField = bound.clientAccessor;
         final generatedClassName = bound.generatedClassName;
@@ -384,7 +420,8 @@ ${emitProviderRetry ? 'Duration? _noProviderRetry(int retryCount, Object error) 
         ];
       }),
     );
-    final replayBootstrap = _buildMutationRetryReplayBootstrap(endpoints);
+    final replayBootstrap =
+        _buildMutationRetryReplayBootstrap(emittedEndpoints);
     if (replayBootstrap.isNotEmpty) {
       b.body.add(Code(replayBootstrap));
     }
@@ -397,10 +434,13 @@ ${emitProviderRetry ? 'Duration? _noProviderRetry(int retryCount, Object error) 
     ...extraDartImports,
     ...basePackageImports,
   ];
-  final importLines = buildGeneratedImportLines(
-    importPaths: requiredImports,
-    emitProviderRetry: emitProviderRetry,
-  );
+  final importLines = [
+    ...buildGeneratedImportLines(
+      importPaths: requiredImports,
+      emitProviderRetry: emitProviderRetry,
+    ),
+    ...allocator.importLines(alreadyImported: requiredImports.toSet()),
+  ];
 
   final fullSource = '''
 // GENERATED - DO NOT MODIFY
