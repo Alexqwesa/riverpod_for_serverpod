@@ -1,14 +1,16 @@
-## Unreleased
+## 4.0.0
 
-- Split cache storage into `CacheDataKind.shared`, `userPrivate`, and
-  `encrypted` (`generatedSharedCacheStorageProvider`,
-  `generatedUserPrivateCacheStorageProvider`,
-  `generatedEncryptedCacheStorageProvider`). `secure` is removed.
+- Removed `generatedCacheStorageProvider`. Cache storage is
+  `generatedSharedCacheStorageProvider`,
+  `generatedUserPrivateCacheStorageProvider`, and
+  `generatedEncryptedCacheStorageProvider`. `secure` is removed.
 - Added `generatedCacheStorageOverrides`, `bindGeneratedUserCache`,
-  `unbindGeneratedUserCache`, and `GeneratedCacheSession` (sign-in / logout /
-  user switch). Mutation retry persistence is mounted on the encrypted
-  key-value store while signed in.
-- Requires `riverpod` 3.
+  `unbindGeneratedUserCache`, and `GeneratedCacheSession`. Sign-out and user
+  switch delete that user's keys and close boxes the per-user openers
+  registered. Mutation retry persistence stays on the encrypted store while
+  signed in.
+- Added opt-in `staleCacheWarningProvider`. Generated queries record it only
+  when `@CachedQuery(reportStale: true)`.
 
 ## 3.0.0
 

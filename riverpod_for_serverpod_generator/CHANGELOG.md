@@ -1,10 +1,13 @@
-## Unreleased
+## 4.0.0
 
-- Route `@CachedQuery` storage through `CacheDataKind.shared`, `userPrivate`,
-  and `encrypted`. `secure: true` is an error (`secure_argument_removed`).
-
-## 3.1.0
-
+- Generated cache reads use `generatedSharedCacheStorageProvider`,
+  `generatedUserPrivateCacheStorageProvider`, or
+  `generatedEncryptedCacheStorageProvider`. `CachedQueryInfo.secure` is
+  removed. `secure: true` fails generation (`secure_argument_removed`).
+- `idField` that is missing on a known `*.spy.yaml` model fails generation
+  (`missing_id_field`). Secret-like cached query names warn (`cached_secret`).
+- `@CachedQuery(reportStale: true)` emits stale-serve reporting.
+  `reportStale` with `backgroundRefresh: false` warns.
 - Recognize `@KeepAliveFor` on plain read endpoint methods while continuing to support the deprecated `@CacheTtl` annotation.
 - Add `dart run riverpod_for_serverpod_generator generate` for a root Serverpod project with modules. Writes one `ref_endpoints.dart` into the root client (`--check`, `--verbose`, `--output`).
 - Module endpoints use `Ref<Nickname><Endpoint>` and `client.modules.<nickname>.<endpoint>()`. Root endpoints stay `Ref<Endpoint>` / `client.<endpoint>()`.

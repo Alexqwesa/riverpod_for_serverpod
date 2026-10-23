@@ -30,7 +30,8 @@ Shipped in v3.0.0 / unreleased tree:
 - Milestone A2 cross-module invalidation:
   - bare name = same project/module; `project:` / `module:<nickname>:`
   - unknown, malformed, and unknown-nickname refs fail and name the source method
-- Milestone A3 documented generate workflow (`3.1.0`)
+- Milestone A3 documented generate workflow. Release is `4.0.0`, not `3.1.0`:
+  selector demo output replaced `secure` / `generatedCacheStorageProvider`.
 - Milestone B1 cache storage contract (superseded naming): two providers
   plus Hive AES helper. Public API is now three `CacheDataKind`s.
 - Milestone B1.1 `CacheDataKind`: `shared` / `userPrivate` / `encrypted`
@@ -342,7 +343,7 @@ Do not start these until A1–A3 and B1–B2 are stable:
 ```text
 A1 types/imports
   → A2 cross-module invalidation
-  → A3 README / 3.1.0 (done)
+  → A3 README (done)
 B1 can start in parallel with A2
 B1.1 CacheDataKind (done)
 B2 login/logout (done)
@@ -350,5 +351,8 @@ B3 what not to cache (done)
 B4 stale-sync warning (done)
 ```
 
-Stop and reassess version number before release: if selector_demo generated
-output is unchanged aside from intended annotation renames, ship `3.1.0`.
+Release decision: `4.0.0`. Since `v3.0.0`, selector demo output replaced
+`secure: false` and `generatedCacheStorageProvider` with `dataKind` and
+`generatedSharedCacheStorageProvider`, and `saveSelection` `idField` is
+`parentId`. That is not a compatible `3.1.0`. Versions are bumped in the
+tree; do not tag or publish unless asked. Track C stays later.

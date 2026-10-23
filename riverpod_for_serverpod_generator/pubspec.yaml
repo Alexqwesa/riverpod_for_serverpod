@@ -1,6 +1,6 @@
 name: riverpod_for_serverpod_generator
 description: Build-runner generator for Riverpod providers backed by Serverpod endpoints.
-version: 3.1.0
+version: 4.0.0
 # repository: https://github.com/my_org/my_repo
 
 environment:

@@ -11,8 +11,9 @@ Generates Riverpod providers for Serverpod endpoint methods.
 
 ## Compatibility
 
-This generator targets Riverpod `3.x`. Package versions are aligned with the
-supported Riverpod line, starting at `3.0.0`.
+This generator targets Riverpod `3.x` (`riverpod` `^3.0.0`). The package
+version is `4.0.0` because generated cache storage and `@CachedQuery.secure`
+changed.
 
 For Riverpod `2.6.x`, use the `2.6.x` package line/branch.
 
@@ -131,11 +132,11 @@ source method.
 
 ```yaml
 dependencies:
-  riverpod_for_serverpod_annotation: ^3.0.0
+  riverpod_for_serverpod_annotation: ^4.0.0
 
 dev_dependencies:
   build_runner: ^2.5.0
-  riverpod_for_serverpod_generator: ^3.1.0
+  riverpod_for_serverpod_generator: ^4.0.0
 ```
 
 Annotate endpoint methods:
@@ -223,7 +224,7 @@ serverpod run ref_endpoints
 ```yaml
 dependencies:
   riverpod: ^3.0.0
-  riverpod_for_serverpod_runtime: ^3.0.0
+  riverpod_for_serverpod_runtime: ^4.0.0
   serverpod_auth_client: 3.4.4 # match serverpod_client
   serverpod_client: 3.4.4
 ```

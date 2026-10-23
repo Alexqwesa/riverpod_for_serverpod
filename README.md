@@ -22,7 +22,9 @@ Serverpod already generates a typed client. This package adds a Riverpod layer o
 
 ## Compatibility
 
-This line targets Riverpod `3.x`. Package versions are aligned with the supported Riverpod line, starting at `3.0.0`.
+This line targets Riverpod `3.x` (`flutter_riverpod` / `riverpod` `^3.0.0`).
+These packages are `4.0.0`: `@CachedQuery.secure` and
+`generatedCacheStorageProvider` were removed.
 
 For Riverpod `2.6.x`, use the `2.6.x` package line/branch.
 
@@ -190,11 +192,11 @@ Serverpod projects are three packages. Dependencies belong in different places:
 
 ```yaml
 dependencies:
-  riverpod_for_serverpod_annotation: ^3.0.0
+  riverpod_for_serverpod_annotation: ^4.0.0
 
 dev_dependencies:
   build_runner: ^2.5.0
-  riverpod_for_serverpod_generator: ^3.1.0
+  riverpod_for_serverpod_generator: ^4.0.0
 ```
 
 Keep Serverpod’s usual analyzer exclude so the intermediate generated file is
@@ -225,7 +227,7 @@ serverpod:
 ```yaml
 dependencies:
   riverpod: ^3.0.0
-  riverpod_for_serverpod_runtime: ^3.0.0
+  riverpod_for_serverpod_runtime: ^4.0.0
   serverpod_auth_client: 3.4.4 # match your serverpod_client version
   serverpod_client: 3.4.4
 ```
@@ -244,7 +246,7 @@ dependencies:
   your_project_client:
     path: ../your_project_client
   # optional persistent cache:
-  # riverpod_for_serverpod_hive_storage: ^3.0.0
+  # riverpod_for_serverpod_hive_storage: ^4.0.0
 ```
 
 Do **not** put `riverpod_for_serverpod_runtime`, Hive storage, or
