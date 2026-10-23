@@ -1,3 +1,7 @@
+## Unreleased
+
+- Added `@KeepAliveFor` as the preferred name for plain read provider keepAlive duration. `@CacheTtl` remains available as a deprecated alias.
+
 ## 3.0.0
 
 - Aligned the package version with the supported Riverpod `3.x` generator line.

@@ -4,6 +4,15 @@ import 'package:test/test.dart';
 
 void main() {
   group('extractCacheTtlLiteral', () {
+    test('extracts KeepAliveFor duration', () {
+      const source = '''
+@KeepAliveFor(Duration(minutes: 7))
+Future<Data> getData() {}
+''';
+      final node = parseString(content: source).unit.declarations.first;
+      expect(extractCacheTtlLiteral(node), 'Duration(minutes: 7)');
+    });
+
     test('extracts simple duration literal', () {
       const source = '''
 @CacheTtl(Duration(minutes: 5))

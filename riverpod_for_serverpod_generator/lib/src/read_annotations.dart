@@ -24,7 +24,7 @@ Duration readCacheTtlOrDefault(Element element,
     if (value == null) continue;
 
     final typeName = value.type?.getDisplayString();
-    if (typeName == 'CacheTtl' /* or 'CacheTtl' if you used UpperCamel */) {
+    if (typeName == 'KeepAliveFor' || typeName == 'CacheTtl') {
       final micros = value.getField('microseconds')?.toIntValue();
       if (micros != null) return Duration(microseconds: micros);
     }
@@ -35,7 +35,8 @@ Duration readCacheTtlOrDefault(Element element,
 /// Returns the literal argument as written in source, e.g. "Duration(minutes: 5)".
 /// If not found, returns null.
 String? extractCacheTtlLiteral(AnnotatedNode node) {
-  return extractSingleArgumentAnnotationLiteral(node, 'CacheTtl');
+  return extractSingleArgumentAnnotationLiteral(node, 'KeepAliveFor') ??
+      extractSingleArgumentAnnotationLiteral(node, 'CacheTtl');
 }
 
 String? extractTimeoutLiteral(AnnotatedNode node) {

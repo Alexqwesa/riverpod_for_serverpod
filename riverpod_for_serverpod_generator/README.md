@@ -37,7 +37,7 @@ package: `*_flutter` first, then `*_client`, then the server pubspec.
 - `@ValidateString(...)`
 - `@ValidateNumber(...)`
 - `@ValidateList(...)`
-- `@CacheTtl(...)`
+- `@KeepAliveFor(...)` (`@CacheTtl` remains as a deprecated alias)
 - `@Timeout(...)`
 - `@RefInvalidate([...])` (legacy; prefer `MutationCommand.invalidate`)
 - `@DoNotGenerate()`
@@ -61,7 +61,7 @@ Annotate endpoint methods:
 import 'package:riverpod_for_serverpod_annotation/riverpod_for_serverpod_annotation.dart';
 
 class AdminEndpoint extends Endpoint {
-  @CacheTtl(Duration(minutes: 10))
+  @KeepAliveFor(Duration(minutes: 10))
   Future<List<Role>> listRoles(Session session) async {
     ...
   }

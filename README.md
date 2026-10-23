@@ -47,7 +47,7 @@ import 'package:riverpod_for_serverpod_annotation/riverpod_for_serverpod_annotat
 import 'package:serverpod/serverpod.dart';
 
 class AdminEndpoint extends Endpoint {
-  @CacheTtl(Duration(minutes: 3))
+  @KeepAliveFor(Duration(minutes: 3))
   Future<List<Role>> listRoles(Session session) async {
     return Role.db.find(session);
   }

@@ -165,7 +165,7 @@ class CachedQuery {
   final int maxItems;
 
   /// Duration for entity-index TTL and generated `ref.cacheFor` after a
-  /// successful fetch. Prefer this over a separate [@CacheTtl] on the same
+  /// successful fetch. Prefer this over a separate [@KeepAliveFor] on the same
   /// `@CachedQuery` method.
   final Duration ttl;
 
@@ -494,11 +494,17 @@ class ValidateList {
 /// `Session session`. For `@CachedQuery` methods, use [CachedQuery.ttl] instead
 /// (it drives both entity-index TTL and Riverpod keepAlive).
 @immutable
-class CacheTtl {
-  /// TTL applied via generated `ref.cacheFor(value)`.
+class KeepAliveFor {
+  /// Duration applied via generated `ref.cacheFor(value)`.
   final Duration value;
 
-  const CacheTtl([this.value = const Duration(minutes: 3)]);
+  const KeepAliveFor([this.value = const Duration(minutes: 3)]);
+}
+
+/// Legacy name for [KeepAliveFor].
+@Deprecated('Use KeepAliveFor instead.')
+class CacheTtl extends KeepAliveFor {
+  const CacheTtl([super.value = const Duration(minutes: 3)]);
 }
 
 /// Overrides default timeout wrapping on generated endpoint calls.

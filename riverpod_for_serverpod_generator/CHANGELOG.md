@@ -1,3 +1,7 @@
+## Unreleased
+
+- Recognize `@KeepAliveFor` on plain read endpoint methods while continuing to support the deprecated `@CacheTtl` annotation.
+
 ## 3.0.0
 
 - Migrated the generated provider output to the Riverpod `3.x` release line.

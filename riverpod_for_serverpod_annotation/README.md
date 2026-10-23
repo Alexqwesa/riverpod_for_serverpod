@@ -97,17 +97,19 @@ Future<UserSummary> updateUserRole(
 }
 ```
 
-### `@CacheTtl`
+### `@KeepAliveFor`
 
 Controls Riverpod `cacheFor` keepAlive on **plain** read providers (methods
 without `@CachedQuery`). For `@CachedQuery` methods, use `CachedQuery.ttl`.
 
 ```dart
-@CacheTtl(Duration(minutes: 30))
+@KeepAliveFor(Duration(minutes: 30))
 Future<List<UserSummary>> listAllUsers(Session session) async {
   ...
 }
 ```
+
+`@CacheTtl` remains available as a deprecated alias for existing endpoints.
 
 ### `@Timeout`
 

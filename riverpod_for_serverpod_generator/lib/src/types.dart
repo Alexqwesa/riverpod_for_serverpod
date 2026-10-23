@@ -249,7 +249,7 @@ class MyParamMeta {
 
 /// Duration literal for generated `ref.cacheFor`.
 ///
-/// [@CachedQuery.ttl] wins when present; otherwise [@CacheTtl] / [MyMethodMeta.cacheTtl].
+/// [@CachedQuery.ttl] wins when present; otherwise [@KeepAliveFor] / [MyMethodMeta.cacheTtl].
 String keepAliveTtlExpression(MyMethodMeta m) =>
     m.cachedQuery?.ttl ?? m.cacheTtl;
 
