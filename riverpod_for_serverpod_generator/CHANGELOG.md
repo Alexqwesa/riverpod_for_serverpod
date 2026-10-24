@@ -15,6 +15,9 @@
 - Resolve model imports across the root client, module clients, and shared packages. Prefix only when two packages export the same type name.
 - `@RefInvalidate` bare names stay in the same project/module. Cross-package refs use `project:<Endpoint>` and `module:<nickname>:<Endpoint>`. Unknown or malformed targets fail generation.
 - `copy_ref_endpoints` still copies single-package `build_runner` output. When `config/generator.yaml` lists modules, it prints that `generate` is preferred.
+- Root `build_runner` scans modules listed in `config/generator.yaml` into
+  the server `ref_endpoints.dart`. `generate` remains the module entry
+  point that writes the root client. `type: module` packages are skipped.
 
 ## 3.0.0
 

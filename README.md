@@ -5,7 +5,7 @@ Generate Riverpod providers for Serverpod endpoint methods.
 This repository contains four Dart packages:
 
 - `riverpod_for_serverpod_annotation`: annotations you add to Serverpod endpoints.
-- `riverpod_for_serverpod_generator`: generates Riverpod providers (`build_runner` for a single-package Serverpod project, `generate` when the root server has Serverpod modules).
+- `riverpod_for_serverpod_generator`: generates Riverpod providers (`build_runner` for a single-package Serverpod project; `generate` is the module entry point that writes the root client, and root `build_runner` now scans those modules too).
 - `riverpod_for_serverpod_runtime`: cache primitives used by generated providers.
 - `riverpod_for_serverpod_hive_storage`: optional Hive storage adapter.
 
@@ -13,8 +13,10 @@ For a single-package Serverpod project (one `*_server`, no Serverpod modules)
 the generated file is written to `lib/src/generated/ref_endpoints.dart` in the
 server package and copied into the matching `*_client` package as
 `lib/ref_endpoints.dart`. If the root server lists modules in
-`config/generator.yaml`, run `generate` from that root server package instead;
-that writes the root client file directly.
+`config/generator.yaml`, run `generate` from that root server package;
+that writes the root client file directly. Root `build_runner` also scans
+those modules into the server file, then `copy_ref_endpoints` can copy it.
+`generate` stays the module entry point (`--check`, always rescans).
 
 ## Why
 
@@ -184,7 +186,7 @@ Serverpod projects are three packages. Dependencies belong in different places:
 
 | Package | Role |
 |---|---|
-| `*_server` | Annotate endpoints; run `build_runner` + copy, or `generate` when using modules |
+| `*_server` | Annotate endpoints; run `build_runner` + copy, or `generate` (module entry point) |
 | `*_client` | Owns generated `ref_endpoints.dart` (Riverpod code compiles here) |
 | `*_flutter` | App UI; `flutter_riverpod` + optional Hive storage |
 
@@ -278,6 +280,9 @@ dart run riverpod_for_serverpod_generator generate
 
 Writes one `lib/ref_endpoints.dart` into the root client (root + module
 endpoints). For CI, `generate --check` exits non-zero if that file is stale.
+Root `build_runner` scans the same modules into
+`lib/src/generated/ref_endpoints.dart` but does not replace `generate` as
+the way to write the client.
 
 See `riverpod_for_serverpod_generator/README.md` for naming
 (`RefUserEndpoint` vs `RefIdentityUserEndpoint`),

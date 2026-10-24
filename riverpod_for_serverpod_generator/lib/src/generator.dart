@@ -4,16 +4,11 @@ import 'dart:io';
 import 'package:build/build.dart';
 import 'package:glob/glob.dart';
 import 'package:riverpod_for_serverpod_generator/src/analyzer/endpoint_scanner.dart';
-import 'package:riverpod_for_serverpod_generator/src/analyzer/protocol_model_fields.dart';
 import 'package:riverpod_for_serverpod_generator/src/diagnostics.dart';
-import 'package:riverpod_for_serverpod_generator/src/discovery/paths.dart';
 import 'package:riverpod_for_serverpod_generator/src/discovery/serverpod_config.dart';
 import 'package:riverpod_for_serverpod_generator/src/discovery/serverpod_project.dart';
-import 'package:riverpod_for_serverpod_generator/src/generation/invalidate_refs.dart';
-import 'package:riverpod_for_serverpod_generator/src/generation/riverpod_generator.dart';
-import 'package:riverpod_for_serverpod_generator/src/manifest_builder.dart';
+import 'package:riverpod_for_serverpod_generator/src/generation/builder_generation.dart';
 import 'package:riverpod_for_serverpod_generator/src/model/endpoint_meta.dart';
-import 'package:riverpod_for_serverpod_generator/src/model/endpoint_source.dart';
 import 'package:riverpod_for_serverpod_generator/src/riverpod_pubspec.dart';
 import 'package:riverpod_for_serverpod_generator/src/serverpod_packages.dart';
 
@@ -41,40 +36,39 @@ class RefEndpointBuilder implements Builder {
       serverPackageName: serverPackageName,
     );
 
-    final endpoints = <EndpointMeta>[];
+    final configId =
+        AssetId(buildStep.inputId.package, 'config/generator.yaml');
+    if (await buildStep.canRead(configId)) {
+      await buildStep.readAsString(configId);
+    }
+
+    final rootEndpoints = <EndpointMeta>[];
     await for (final id in buildStep.findAssets(Glob('lib/**.dart'))) {
       if (id.path.contains('/generated/')) continue;
       final content = await buildStep.readAsString(id);
-      endpoints.addAll(
+      rootEndpoints.addAll(
         scanEndpointsFromSource(content: content, path: id.path),
       );
     }
 
-    if (endpoints.isEmpty) return;
-
-    final source = bindEndpointSource(
-      EndpointSource(
-        kind: EndpointOwnerKind.project,
-        serverPackage: serverPackageName,
-        clientPackage: clientPackageName,
-        serverRoot: directoryUri(serverDir),
-        endpoints: endpoints,
-      ),
-    );
-
     final serverPubspecYaml = await buildStep.readAsString(buildStep.inputId);
-    final emitProviderRetry = await resolveEmitProviderRetry(
+    final result = await runBuilderGeneration(
       serverDir: serverDir,
       serverPackageName: serverPackageName,
       serverPubspecYaml: serverPubspecYaml,
+      clientPackageName: clientPackageName,
+      rootEndpoints: rootEndpoints,
     );
 
-    final manifest = buildManifestFromEndpoints(source.endpoints);
-    final protocolFields = await readProtocolModelFields(serverDir);
-    for (final diagnostic in validateEndpointManifest(
-      manifest,
-      protocolFields: protocolFields,
-    )) {
+    if (result.skippedAsModulePackage) {
+      log.info(
+        'Skipping ${buildStep.inputId.package}: config/generator.yaml '
+        'type is module. Run generate from the root server package.',
+      );
+      return;
+    }
+
+    for (final diagnostic in result.diagnostics) {
       final message = diagnostic.displayMessage;
       switch (diagnostic.severity) {
         case ManifestDiagnosticSeverity.warning:
@@ -84,17 +78,18 @@ class RefEndpointBuilder implements Builder {
       }
     }
 
-    final code = buildRiverpodLibrary(
-      sources: [source],
-      manifest: manifest,
-      clientPackageName: clientPackageName,
-      emitProviderRetry: emitProviderRetry,
-    );
+    final source = result.source;
+    if (source == null) return;
+
+    if (result.includesModules) {
+      log.info(builderScannedModulesMessage);
+    }
+
     final out = AssetId(
       buildStep.inputId.package,
       'lib/src/generated/ref_endpoints.dart',
     );
-    await buildStep.writeAsString(out, code);
+    await buildStep.writeAsString(out, source);
   }
 }
 

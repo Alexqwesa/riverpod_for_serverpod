@@ -8,6 +8,8 @@ Generates Riverpod providers for Serverpod endpoint methods.
 - **Root Serverpod project with modules:** run `generate` from the root
   `*_server` package. It writes one file into the root client
   (`lib/ref_endpoints.dart`) covering root and module endpoints.
+  `build_runner` on that root also scans modules into the server file;
+  `generate` remains the entry point that writes the client.
 
 ## Compatibility
 
@@ -85,8 +87,16 @@ dart run riverpod_for_serverpod_generator generate --check
 Other options: `--output <path>` (relative to the root client), `--verbose`,
 `--help`.
 
-`build_runner` + `copy_ref_endpoints` still work for a single package. They do
-not scan modules. If `config/generator.yaml` lists modules, prefer `generate`.
+`build_runner` on the root server now scans modules listed in
+`config/generator.yaml` into `lib/src/generated/ref_endpoints.dart`. It does
+not write the client file, and a change only inside a module package may not
+retrigger it. `generate` remains the module entry point: it always rescans and
+writes `lib/ref_endpoints.dart` in the root client. A package whose
+`generator.yaml` has `type: module` is skipped by `build_runner` so the root
+`generate` / root `build_runner` owns that output.
+
+`copy_ref_endpoints` still only copies the server file. If
+`config/generator.yaml` lists modules, prefer `generate`.
 
 ## Generated names and RPC
 

@@ -49,7 +49,9 @@ Shipped in v3.0.0 / unreleased tree:
   is ignored. Successful refresh clears that source.
 
 `copy_ref_endpoints` is still required if you use `build_runner`. `generate`
-writes the root client file directly.
+writes the root client file directly. Root `build_runner` now scans modules
+listed in `config/generator.yaml` into the server file; `generate` remains
+the module entry point.
 
 Client cache is a working **read-through / SWR cache**, not a security boundary.
 `@CachedQuery.dataKind` only selects a provider. Defaults are in-memory.
@@ -333,8 +335,38 @@ Do not start these until A1–A3 and B1–B2 are stable:
 - Multi-device cache sync / conflict resolution
 - HMAC integrity on cache records
 - Deleting `copy_ref_endpoints`
-- Making `build_runner` scan modules (CLI remains the module entry point)
+- Making `build_runner` scan modules (CLI remains the module entry point) — **C2 done**
 - Long-form sample apps (admin roles, offline fallback walkthroughs) — **C1 `example/offline_admin` done**
+
+### Milestone C2 — `build_runner` scans modules (done)
+
+**Goal:** `dart run build_runner build` on a root server that lists modules
+emits the same aggregated library `generate` does. The CLI stays the module
+entry point.
+
+**Do:**
+
+- When `config/generator.yaml` lists modules, the builder scans those
+  packages from disk and emits root + module providers
+- Skip packages whose `generator.yaml` is `type: module`
+- `generate` still writes the root client file (`--check`, always rescans)
+- `build_runner` still writes `lib/src/generated/ref_endpoints.dart`
+- Keep `copy_ref_endpoints` (it only copies the server file)
+
+**Do not:**
+
+- Delete `copy_ref_endpoints`
+- Make `build_runner` inside a module package the way to produce the root
+  client file
+- Claim module-only file edits retrigger `build_runner`
+
+**Accept when:**
+
+- Builder output matches `generate` for a root + path module
+- Single-package builder output stays root-only
+- `type: module` packages emit nothing
+- Docs say `generate` writes the client; `build_runner` may miss
+  module-only edits
 
 ### Milestone C1 — `offline_admin` sample (done)
 

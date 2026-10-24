@@ -4,8 +4,8 @@
     <option name="autoReloadType" value="NONE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="eeea534f-94a0-4223-a3fb-d20831381ce9" name="Changes" comment="docs">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+    <list default="true" id="eeea534f-94a0-4223-a3fb-d20831381ce9" name="Changes" comment="full example app, fix finishStaleRefresh">
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/cli/generate_command.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/cli/generate_command.dart" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -106,14 +106,6 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1776430508006</updated>
-    </task>
-    <task id="LOCAL-00020" summary="EndpointManifest">
-      <option name="closed" value="true" />
-      <created>1778202017844</created>
-      <option name="number" value="00020" />
-      <option name="presentableId" value="LOCAL-00020" />
-      <option name="project" value="LOCAL" />
-      <updated>1778202017844</updated>
     </task>
     <task id="LOCAL-00021" summary="offline fallback reads for stale indexes">
       <option name="closed" value="true" />
@@ -499,7 +491,15 @@
       <option name="project" value="LOCAL" />
       <updated>1792765107165</updated>
     </task>
-    <option name="localTasksCounter" value="69" />
+    <task id="LOCAL-00069" summary="full example app, fix finishStaleRefresh">
+      <option name="closed" value="true" />
+      <created>1792835704886</created>
+      <option name="number" value="00069" />
+      <option name="presentableId" value="LOCAL-00069" />
+      <option name="project" value="LOCAL" />
+      <updated>1792835704887</updated>
+    </task>
+    <option name="localTasksCounter" value="70" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -526,7 +526,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="CacheMergePolicy.replaceEntity default for type T/T" />
     <MESSAGE value="update docs" />
     <MESSAGE value="update docs 2" />
     <MESSAGE value="MutationCommand: rework invalidate parameter, deprecate RefInvalidate()" />
@@ -551,6 +550,7 @@
     <MESSAGE value="switchUser - close private boxes" />
     <MESSAGE value="opt-in staleCacheWarningProvider," />
     <MESSAGE value="v4 for api change" />
-    <option name="LAST_COMMIT_MESSAGE" value="v4 for api change" />
+    <MESSAGE value="full example app, fix finishStaleRefresh" />
+    <option name="LAST_COMMIT_MESSAGE" value="full example app, fix finishStaleRefresh" />
   </component>
 </project>
