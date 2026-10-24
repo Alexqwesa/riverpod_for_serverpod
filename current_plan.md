@@ -319,6 +319,30 @@ background refresh keeps the count and clears `isSyncing`. A still-fresh hit
 is ignored. `reportStale` with `backgroundRefresh: false` warns
 (`report_stale_requires_background_refresh`).
 
+**Contract (not a bug):** `reportStale` is the stale **serve + report**
+switch. It is not a report-only annotation. Queries without the flag never
+call `readList(..., allowStale: true)`.
+
+### Review findings (2026-10-24)
+
+Fixed and tested:
+
+- Persist args JSON-round-trip (`List<String>`, null, `DateTime`, protocol
+  `toJson()` models)
+- Module-qualified replay ids (`project:` / `module:<nickname>:`)
+- Serialized retry persistence, `flush`/`dispose`, unreplayable entries
+- Family stale/refresh keys use the cache index key
+- Per-source `clearRefreshFailure` (global `clearRefreshFailures` remains)
+- Nullable queries cache an empty index as known-missing
+- `putList` evicts after the index write; lists larger than `maxItems` throw
+- Replay-after-restart that re-enters `schedule` keeps queue ownership,
+  attempt count, and backoff
+
+Documented / not implemented (Track C):
+
+- `OptimisticPolicy.patchLocalCache` only sets `pendingSync` on the previous
+  row. Field-value optimistic patches with rollback stay later.
+
 **Accept when:**
 
 - Opt-in query serving 10 stale rows then completing refresh → 10 then 0

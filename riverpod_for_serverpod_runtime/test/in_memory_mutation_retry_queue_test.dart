@@ -176,7 +176,7 @@ void main() {
         run: () async {},
       );
 
-      await Future<void>.delayed(Duration.zero);
+      await q1.flush();
 
       expect(await kv.read(mutationRetryPersistenceStateKey), isNotNull);
 
@@ -190,8 +190,116 @@ void main() {
       await q2.retryNow('a');
       expect(q2.isEmpty, isTrue);
 
-      await Future<void>.delayed(Duration.zero);
+      await q2.flush();
       expect(await kv.read(mutationRetryPersistenceStateKey), isNull);
+    });
+
+    test('serialized flushes keep the last schedule/cancel write', () async {
+      final kv = MemoryGeneratedKeyValueStorage();
+      final writes = <String?>[];
+      final wrapped = _RecordingKeyValueStorage(kv, writes);
+      final queue = InMemoryMutationRetryQueue(persistenceStorage: wrapped);
+
+      queue.schedule(
+        id: 'a',
+        idempotent: true,
+        persistPayload: const MutationRetryPersistedPayload(
+          opKey: 'E.m',
+          args: {},
+        ),
+        run: () async {},
+      );
+      queue.cancel('a');
+      await queue.flush();
+
+      expect(writes.last, isNull);
+      expect(await kv.read(mutationRetryPersistenceStateKey), isNull);
+    });
+
+    test('hydrate keeps unreplayable entries on disk and surfaces them',
+        () async {
+      final seen = <String>[];
+      final kv = MemoryGeneratedKeyValueStorage();
+      final q1 = InMemoryMutationRetryQueue(persistenceStorage: kv);
+      q1.schedule(
+        id: 'ghost',
+        idempotent: true,
+        persistPayload: const MutationRetryPersistedPayload(
+          opKey: 'missing.op',
+          args: {'x': 1},
+        ),
+        run: () async {},
+      );
+      await q1.flush();
+
+      final q2 = InMemoryMutationRetryQueue(
+        persistenceStorage: kv,
+        onUnreplayable: (entry) => seen.add(entry.id),
+      );
+      await q2.hydrateFromPersistence(_hydrationRef());
+
+      expect(q2.length, 0);
+      expect(q2.unreplayable.single.id, 'ghost');
+      expect(seen, ['ghost']);
+
+      await q2.flush();
+      expect(await kv.read(mutationRetryPersistenceStateKey), isNotNull);
+
+      q2.discardUnreplayable();
+      await q2.flush();
+      expect(q2.unreplayable, isEmpty);
+      expect(await kv.read(mutationRetryPersistenceStateKey), isNull);
+    });
+
+    test('replay failure after restart keeps queue ownership and backoff',
+        () async {
+      late InMemoryMutationRetryQueue q2;
+      var replayRuns = 0;
+      MutationRetryReplayRegistry.register('project:E.m', (ref, args) async {
+        replayRuns++;
+        q2.schedule(
+          id: 'project:E.m.1',
+          idempotent: true,
+          persistPayload: MutationRetryPersistedPayload(
+            opKey: 'project:E.m',
+            args: args,
+          ),
+          run: () async {
+            throw StateError('should not replace the in-flight runner');
+          },
+        );
+        throw StateError('offline');
+      });
+
+      final kv = MemoryGeneratedKeyValueStorage();
+      final q1 = InMemoryMutationRetryQueue(persistenceStorage: kv);
+      q1.schedule(
+        id: 'project:E.m.1',
+        idempotent: true,
+        persistPayload: const MutationRetryPersistedPayload(
+          opKey: 'project:E.m',
+          args: {'id': 1},
+        ),
+        run: () async {},
+      );
+      await q1.flush();
+
+      q2 = InMemoryMutationRetryQueue(persistenceStorage: kv);
+      await q2.hydrateFromPersistence(_hydrationRef());
+
+      final result = await q2.retryNow(
+        'project:E.m.1',
+        failureBackoff: const Duration(seconds: 45),
+      );
+
+      expect(result, MutationRetryAttemptResult.failed);
+      expect(replayRuns, 1);
+      expect(q2.length, 1);
+      final snap = q2.pending.single;
+      expect(snap.id, 'project:E.m.1');
+      expect(snap.attemptCount, 1);
+      expect(snap.lastError, isA<StateError>());
+      expect(snap.nextRetryAt, isNotNull);
     });
 
     test('onChanged receives pending snapshots after queue changes', () async {
@@ -215,4 +323,30 @@ void main() {
       ]);
     });
   });
+}
+
+class _RecordingKeyValueStorage implements GeneratedKeyValueStorage {
+  _RecordingKeyValueStorage(this._inner, this.writes);
+
+  final GeneratedKeyValueStorage _inner;
+  final List<String?> writes;
+
+  @override
+  Future<String?> read(String key) => _inner.read(key);
+
+  @override
+  Future<void> write(String key, String value) async {
+    writes.add(value);
+    await _inner.write(key, value);
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    writes.add(null);
+    await _inner.delete(key);
+  }
+
+  @override
+  Future<List<String>> keysWithPrefix(String prefix) =>
+      _inner.keysWithPrefix(prefix);
 }

@@ -280,7 +280,8 @@ final class _RefAdminEndpoint_ListStaffCachedReadNotifier
     final result = await ref.watch(clientProvider).admin.listStaff(actorUserId);
     await cache.putList(indexKey, result, ttl: Duration(minutes: 3));
     ref.cacheFor(const Duration(minutes: 3));
-    ref.read(refreshWarningProvider.notifier).clearRefreshFailures();
+    ref.read(refreshWarningProvider.notifier).clearRefreshFailure(
+        r'RefAdminEndpoint.listStaff' + ':' + jsonEncode([actorUserId]));
     return result;
   }
 
@@ -292,7 +293,8 @@ final class _RefAdminEndpoint_ListStaffCachedReadNotifier
       }
     } catch (e, st) {
       ref.read(refreshWarningProvider.notifier).recordFailure(
-            sourceKey: r'RefAdminEndpoint.listStaff',
+            sourceKey:
+                r'RefAdminEndpoint.listStaff' + ':' + jsonEncode([actorUserId]),
             error: e,
           );
     }
@@ -328,7 +330,8 @@ final class _RefAdminEndpoint_ListStaffCachedReadNotifier
       return await _fetchAndUpdate();
     } catch (e, st) {
       ref.read(refreshWarningProvider.notifier).recordFailure(
-            sourceKey: r'RefAdminEndpoint.listStaff',
+            sourceKey:
+                r'RefAdminEndpoint.listStaff' + ':' + jsonEncode([actorUserId]),
             error: e,
           );
       rethrow;
@@ -361,7 +364,8 @@ final class _RefAdminEndpoint_ListPayrollCachedReadNotifier
         await ref.watch(clientProvider).admin.listPayroll(actorUserId);
     await cache.putList(indexKey, result, ttl: Duration(minutes: 3));
     ref.cacheFor(const Duration(minutes: 3));
-    ref.read(refreshWarningProvider.notifier).clearRefreshFailures();
+    ref.read(refreshWarningProvider.notifier).clearRefreshFailure(
+        r'RefAdminEndpoint.listPayroll' + ':' + jsonEncode([actorUserId]));
     return result;
   }
 
@@ -373,7 +377,9 @@ final class _RefAdminEndpoint_ListPayrollCachedReadNotifier
       }
     } catch (e, st) {
       ref.read(refreshWarningProvider.notifier).recordFailure(
-            sourceKey: r'RefAdminEndpoint.listPayroll',
+            sourceKey: r'RefAdminEndpoint.listPayroll' +
+                ':' +
+                jsonEncode([actorUserId]),
             error: e,
           );
     }
@@ -409,7 +415,9 @@ final class _RefAdminEndpoint_ListPayrollCachedReadNotifier
       return await _fetchAndUpdate();
     } catch (e, st) {
       ref.read(refreshWarningProvider.notifier).recordFailure(
-            sourceKey: r'RefAdminEndpoint.listPayroll',
+            sourceKey: r'RefAdminEndpoint.listPayroll' +
+                ':' +
+                jsonEncode([actorUserId]),
             error: e,
           );
       rethrow;
@@ -435,7 +443,9 @@ final class _RefCatalogEndpoint_ListDepartmentsCachedReadNotifier
     final result = await ref.watch(clientProvider).catalog.listDepartments();
     await cache.putList(indexKey, result, ttl: Duration(minutes: 3));
     ref.cacheFor(const Duration(minutes: 3));
-    ref.read(refreshWarningProvider.notifier).clearRefreshFailures();
+    ref
+        .read(refreshWarningProvider.notifier)
+        .clearRefreshFailure(r'RefCatalogEndpoint.listDepartments');
     return result;
   }
 
@@ -513,10 +523,10 @@ final class _RefStaffEndpoint_ListMyTasksCachedReadNotifier
     final result = await ref.watch(clientProvider).staff.listMyTasks(userId);
     await cache.putList(indexKey, result, ttl: Duration(seconds: 5));
     ref.cacheFor(const Duration(seconds: 5));
-    ref.read(refreshWarningProvider.notifier).clearRefreshFailures();
-    ref
-        .read(staleCacheWarningProvider.notifier)
-        .clearStaleServing(r'RefStaffEndpoint.listMyTasks');
+    ref.read(refreshWarningProvider.notifier).clearRefreshFailure(
+        r'RefStaffEndpoint.listMyTasks' + ':' + jsonEncode([userId]));
+    ref.read(staleCacheWarningProvider.notifier).clearStaleServing(
+        r'RefStaffEndpoint.listMyTasks' + ':' + jsonEncode([userId]));
     return result;
   }
 
@@ -528,11 +538,12 @@ final class _RefStaffEndpoint_ListMyTasksCachedReadNotifier
       }
     } catch (e, st) {
       ref.read(refreshWarningProvider.notifier).recordFailure(
-            sourceKey: r'RefStaffEndpoint.listMyTasks',
+            sourceKey:
+                r'RefStaffEndpoint.listMyTasks' + ':' + jsonEncode([userId]),
             error: e,
           );
       ref.read(staleCacheWarningProvider.notifier).finishStaleRefresh(
-            r'RefStaffEndpoint.listMyTasks',
+            r'RefStaffEndpoint.listMyTasks' + ':' + jsonEncode([userId]),
           );
     }
   }
@@ -563,7 +574,8 @@ final class _RefStaffEndpoint_ListMyTasksCachedReadNotifier
       final staleCount = await cache.staleObjectCount(indexKey);
       if (staleCount > 0) {
         ref.read(staleCacheWarningProvider.notifier).recordStaleServing(
-              sourceKey: r'RefStaffEndpoint.listMyTasks',
+              sourceKey:
+                  r'RefStaffEndpoint.listMyTasks' + ':' + jsonEncode([userId]),
               count: staleCount,
             );
       }
@@ -574,7 +586,8 @@ final class _RefStaffEndpoint_ListMyTasksCachedReadNotifier
       return await _fetchAndUpdate();
     } catch (e, st) {
       ref.read(refreshWarningProvider.notifier).recordFailure(
-            sourceKey: r'RefStaffEndpoint.listMyTasks',
+            sourceKey:
+                r'RefStaffEndpoint.listMyTasks' + ':' + jsonEncode([userId]),
             error: e,
           );
       rethrow;
@@ -809,16 +822,16 @@ abstract final class RefAdminEndpointCommands {
       );
       if (__enqueue) {
         final retrySnapshot = read(mutationRetryQueueProvider).schedule(
-          id: 'AdminEndpoint.setStaffRole.$staffId',
+          id: 'project:AdminEndpoint.setStaffRole.$staffId',
           idempotent: true,
           label: r'setStaffRole',
           persistPayload: MutationRetryPersistedPayload(
-            opKey: r'AdminEndpoint.setStaffRole',
-            args: {
+            opKey: r'project:AdminEndpoint.setStaffRole',
+            args: encodeMutationRetryArgs({
               r'actorUserId': actorUserId,
               r'staffId': staffId,
               r'role': role
-            },
+            }),
           ),
           run: () async {
             await read(clientProvider)
@@ -876,12 +889,13 @@ abstract final class RefStaffEndpointCommands {
       );
       if (__enqueue) {
         final retrySnapshot = read(mutationRetryQueueProvider).schedule(
-          id: 'StaffEndpoint.completeTask.$taskId',
+          id: 'project:StaffEndpoint.completeTask.$taskId',
           idempotent: true,
           label: r'completeTask',
           persistPayload: MutationRetryPersistedPayload(
-            opKey: r'StaffEndpoint.completeTask',
-            args: {r'userId': userId, r'taskId': taskId},
+            opKey: r'project:StaffEndpoint.completeTask',
+            args:
+                encodeMutationRetryArgs({r'userId': userId, r'taskId': taskId}),
           ),
           run: () async {
             await read(clientProvider).staff.completeTask(userId, taskId);
@@ -920,7 +934,7 @@ final class StaffMutationController extends AsyncNotifier<void> {
 }
 
 bool _riverpodForServerpodRegisterMutationReplays() {
-  MutationRetryReplayRegistry.register(r'AdminEndpoint.setStaffRole',
+  MutationRetryReplayRegistry.register(r'project:AdminEndpoint.setStaffRole',
       (ref, args) async {
     await RefAdminEndpointCommands.setStaffRole(
         ref.read,
@@ -929,7 +943,7 @@ bool _riverpodForServerpodRegisterMutationReplays() {
         args[r'staffId'] as String,
         args[r'role'] as String);
   });
-  MutationRetryReplayRegistry.register(r'StaffEndpoint.completeTask',
+  MutationRetryReplayRegistry.register(r'project:StaffEndpoint.completeTask',
       (ref, args) async {
     await RefStaffEndpointCommands.completeTask(ref.read, ref.invalidate,
         args[r'userId'] as String, args[r'taskId'] as String);

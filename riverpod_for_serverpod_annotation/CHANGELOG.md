@@ -3,6 +3,8 @@
 - Removed `@CachedQuery.secure`. Use `dataKind: CacheDataKind.shared`, `userPrivate`, or `encrypted`. There is no `secure` alias. `secure: true` fails generation.
 - Added `@KeepAliveFor` as the preferred name for plain read provider keepAlive duration. `@CacheTtl` remains available as a deprecated alias.
 - Added `@CachedQuery.reportStale` (default false) for the opt-in stale-sync warning.
+  The flag also serves expired cache (`allowStale: true`); it is not report-only.
+- Documented that `OptimisticPolicy.patchLocalCache` only sets `pendingSync`.
 
 ## 3.0.0
 

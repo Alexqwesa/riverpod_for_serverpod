@@ -22,15 +22,15 @@ String? buildCachedQueryNotifierSource({
   final rpc =
       'ref.watch(clientProvider).$clientField.${m.name}(${host.rpcArgs})$timeout';
   final cacheFor = 'ref.cacheFor(const ${keepAliveTtlExpression(m)});';
-  final srcKey = '${m.innerProviderName}.${m.name}';
+  final sourceKeyExpr = cachedQueryIndexKeyExpression(m);
   final reportStale = cq.reportStale;
   final clearStale = reportStale
-      ? "\n    ref.read(staleCacheWarningProvider.notifier).clearStaleServing(r'$srcKey');"
+      ? "\n    ref.read(staleCacheWarningProvider.notifier).clearStaleServing($sourceKeyExpr);"
       : '';
   final finishStale = reportStale
       ? '''
       ref.read(staleCacheWarningProvider.notifier).finishStaleRefresh(
-            r'$srcKey',
+            $sourceKeyExpr,
           );'''
       : '';
   final readListArgs = reportStale ? 'indexKey, allowStale: true' : 'indexKey';
@@ -39,7 +39,7 @@ String? buildCachedQueryNotifierSource({
       final staleCount = await cache.staleObjectCount(indexKey);
       if (staleCount > 0) {
         ref.read(staleCacheWarningProvider.notifier).recordStaleServing(
-              sourceKey: r'$srcKey',
+              sourceKey: $sourceKeyExpr,
               count: staleCount,
             );
       }
@@ -57,11 +57,7 @@ String? buildCachedQueryNotifierSource({
   final putBlock = shape.isList
       ? 'await cache.putList(indexKey, result, ttl: $ttlExpr);'
       : shape.valueNullable
-          ? '''
-    if (result != null) {
-      await cache.putList(indexKey, [result], ttl: $ttlExpr);
-    }
-'''
+          ? 'await cache.putList(indexKey, [if (result != null) result], ttl: $ttlExpr);'
           : 'await cache.putList(indexKey, [result], ttl: $ttlExpr);';
 
   final cacheOpenWatch = buildEntityCacheOpen(
@@ -75,9 +71,13 @@ String? buildCachedQueryNotifierSource({
     storageAsyncPrefix: 'ref.read(',
   );
 
-  final cachedReturn = shape.isList ? 'cachedList' : 'cachedList.first';
+  final cachedReturn = shape.isList
+      ? 'cachedList'
+      : shape.valueNullable
+          ? 'cachedList.isEmpty ? null : cachedList.first'
+          : 'cachedList.first';
 
-  final cachedHitCond = shape.isList
+  final cachedHitCond = shape.isList || shape.valueNullable
       ? 'cachedList != null'
       : 'cachedList != null && cachedList.isNotEmpty';
 
@@ -93,7 +93,7 @@ $cacheOpenRead
     final result = await $rpc;
     $putBlock
     $cacheFor
-    ref.read(refreshWarningProvider.notifier).clearRefreshFailures();$clearStale
+    ref.read(refreshWarningProvider.notifier).clearRefreshFailure($sourceKeyExpr);$clearStale
     return result;
   }
 
@@ -105,7 +105,7 @@ $cacheOpenRead
       }
     } catch (e, st) {
       ref.read(refreshWarningProvider.notifier).recordFailure(
-            sourceKey: r'$srcKey',
+            sourceKey: $sourceKeyExpr,
             error: e,
           );$finishStale
     }
@@ -125,7 +125,7 @@ $recordStale      Future.microtask(() => _refreshInBackground());
       return await _fetchAndUpdate();
     } catch (e, st) {
       ref.read(refreshWarningProvider.notifier).recordFailure(
-            sourceKey: r'$srcKey',
+            sourceKey: $sourceKeyExpr,
             error: e,
           );
       rethrow;

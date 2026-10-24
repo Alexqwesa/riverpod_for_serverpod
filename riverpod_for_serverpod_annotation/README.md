@@ -22,8 +22,10 @@ catalog), `userPrivate` (plaintext, `user/$id`, cleared on logout), or
 cache tokens, passwords, TOTP, session cookies, or recovery codes.
 
 `idField` defaults to `id` and must be a field on the protocol model.
-`reportStale` defaults to false. Set it with `backgroundRefresh` to serve an
-expired index and report the id count on `staleCacheWarningProvider`.
+`reportStale` defaults to false. It is the stale **serve + report** switch,
+not a report-only flag: generated SWR then calls `readList(..., allowStale:
+true)` and reports the expired id count on `staleCacheWarningProvider`.
+Queries without the flag never serve an expired index.
 
 ```dart
 @CachedQuery(
@@ -46,6 +48,10 @@ Future<List<UserSummary>> listUsersByRole(
 
 Marks a state-changing endpoint as a generated command helper (plus optional
 mutation controller) instead of a watched read provider.
+
+`OptimisticPolicy.patchLocalCache` marks the existing cached row
+`pendingSync: true`. It does not copy mutation argument values onto entity
+fields. Field-value optimistic patches are not implemented.
 
 ```dart
 @MutationCommand(

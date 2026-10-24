@@ -196,7 +196,9 @@ final class _RefSelectorEndpoint_ListParentsCachedReadNotifier
     final result = await ref.watch(clientProvider).selector.listParents();
     await cache.putList(indexKey, result, ttl: Duration(minutes: 3));
     ref.cacheFor(const Duration(minutes: 3));
-    ref.read(refreshWarningProvider.notifier).clearRefreshFailures();
+    ref
+        .read(refreshWarningProvider.notifier)
+        .clearRefreshFailure(r'RefSelectorEndpoint.listParents');
     return result;
   }
 
@@ -274,7 +276,8 @@ final class _RefSelectorEndpoint_ListChildrenCachedReadNotifier
         await ref.watch(clientProvider).selector.listChildren(parentId);
     await cache.putList(indexKey, result, ttl: Duration(minutes: 3));
     ref.cacheFor(const Duration(minutes: 3));
-    ref.read(refreshWarningProvider.notifier).clearRefreshFailures();
+    ref.read(refreshWarningProvider.notifier).clearRefreshFailure(
+        r'RefSelectorEndpoint.listChildren' + ':' + jsonEncode([parentId]));
     return result;
   }
 
@@ -286,7 +289,9 @@ final class _RefSelectorEndpoint_ListChildrenCachedReadNotifier
       }
     } catch (e, st) {
       ref.read(refreshWarningProvider.notifier).recordFailure(
-            sourceKey: r'RefSelectorEndpoint.listChildren',
+            sourceKey: r'RefSelectorEndpoint.listChildren' +
+                ':' +
+                jsonEncode([parentId]),
             error: e,
           );
     }
@@ -321,7 +326,9 @@ final class _RefSelectorEndpoint_ListChildrenCachedReadNotifier
       return await _fetchAndUpdate();
     } catch (e, st) {
       ref.read(refreshWarningProvider.notifier).recordFailure(
-            sourceKey: r'RefSelectorEndpoint.listChildren',
+            sourceKey: r'RefSelectorEndpoint.listChildren' +
+                ':' +
+                jsonEncode([parentId]),
             error: e,
           );
       rethrow;
@@ -353,7 +360,8 @@ final class _RefSelectorEndpoint_GetSelectionCachedReadNotifier
         await ref.watch(clientProvider).selector.getSelection(parentId);
     await cache.putList(indexKey, [result], ttl: Duration(minutes: 3));
     ref.cacheFor(const Duration(minutes: 3));
-    ref.read(refreshWarningProvider.notifier).clearRefreshFailures();
+    ref.read(refreshWarningProvider.notifier).clearRefreshFailure(
+        r'RefSelectorEndpoint.getSelection' + ':' + jsonEncode([parentId]));
     return result;
   }
 
@@ -365,7 +373,9 @@ final class _RefSelectorEndpoint_GetSelectionCachedReadNotifier
       }
     } catch (e, st) {
       ref.read(refreshWarningProvider.notifier).recordFailure(
-            sourceKey: r'RefSelectorEndpoint.getSelection',
+            sourceKey: r'RefSelectorEndpoint.getSelection' +
+                ':' +
+                jsonEncode([parentId]),
             error: e,
           );
     }
@@ -400,7 +410,9 @@ final class _RefSelectorEndpoint_GetSelectionCachedReadNotifier
       return await _fetchAndUpdate();
     } catch (e, st) {
       ref.read(refreshWarningProvider.notifier).recordFailure(
-            sourceKey: r'RefSelectorEndpoint.getSelection',
+            sourceKey: r'RefSelectorEndpoint.getSelection' +
+                ':' +
+                jsonEncode([parentId]),
             error: e,
           );
       rethrow;
@@ -564,15 +576,13 @@ abstract final class RefSelectorEndpointCommands {
       );
       if (__enqueue) {
         final retrySnapshot = read(mutationRetryQueueProvider).schedule(
-          id: 'SelectorEndpoint.saveSelection.$parentId',
+          id: 'project:SelectorEndpoint.saveSelection.$parentId',
           idempotent: true,
           label: r'saveSelection',
           persistPayload: MutationRetryPersistedPayload(
-            opKey: r'SelectorEndpoint.saveSelection',
-            args: {
-              r'parentId': parentId,
-              r'selectedChildIds': selectedChildIds
-            },
+            opKey: r'project:SelectorEndpoint.saveSelection',
+            args: encodeMutationRetryArgs(
+                {r'parentId': parentId, r'selectedChildIds': selectedChildIds}),
           ),
           run: () async {
             await read(clientProvider)
@@ -614,10 +624,13 @@ final class SelectorMutationController extends AsyncNotifier<void> {
 }
 
 bool _riverpodForServerpodRegisterMutationReplays() {
-  MutationRetryReplayRegistry.register(r'SelectorEndpoint.saveSelection',
-      (ref, args) async {
-    await RefSelectorEndpointCommands.saveSelection(ref.read, ref.invalidate,
-        args[r'parentId'] as String, args[r'selectedChildIds'] as List<String>);
+  MutationRetryReplayRegistry.register(
+      r'project:SelectorEndpoint.saveSelection', (ref, args) async {
+    await RefSelectorEndpointCommands.saveSelection(
+        ref.read,
+        ref.invalidate,
+        args[r'parentId'] as String,
+        [for (final e in args[r'selectedChildIds'] as List) e as String]);
   });
   return true;
 }

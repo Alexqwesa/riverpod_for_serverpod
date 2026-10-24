@@ -32,6 +32,9 @@ enum MutationRetryAttemptResult {
 
   /// No entry existed for the given id.
   notFound,
+
+  /// [InMemoryMutationRetryQueue.retryNow] is already running this id.
+  alreadyInFlight,
 }
 
 /// Read-only view of a queued mutation for UI or logging.
@@ -56,6 +59,9 @@ class MutationRetrySnapshot {
 typedef MutationRetryRunner = Future<void> Function();
 typedef MutationRetryQueueChanged = void Function(
   List<MutationRetrySnapshot> pending,
+);
+typedef MutationRetryUnreplayable = void Function(
+  MutationRetryPersistedEntry entry,
 );
 
 class _QueuedMutation {
@@ -93,16 +99,28 @@ class InMemoryMutationRetryQueue {
     DateTime Function()? now,
     MutationRetryQueueChanged? onChanged,
     GeneratedKeyValueStorage? persistenceStorage,
+    MutationRetryUnreplayable? onUnreplayable,
   })  : _now = now ?? DateTime.now,
         _onChanged = onChanged,
-        _persistenceStorage = persistenceStorage;
+        _persistenceStorage = persistenceStorage,
+        _onUnreplayable = onUnreplayable;
 
   final DateTime Function() _now;
   final MutationRetryQueueChanged? _onChanged;
   final GeneratedKeyValueStorage? _persistenceStorage;
+  final MutationRetryUnreplayable? _onUnreplayable;
   final Map<String, _QueuedMutation> _entries = {};
   final Map<String, MutationRetryPersistedPayload> _persistPayloads = {};
+  final List<MutationRetryPersistedEntry> _unreplayable = [];
+  final Set<String> _inFlight = {};
+  Future<void> _persistChain = Future<void>.value();
   bool _hydratedFromDisk = false;
+
+  /// Persisted entries whose [MutationRetryPersistedPayload.opKey] has no
+  /// registered replay. They stay on disk until [discardUnreplayable] or
+  /// [clear]; they are not silently dropped by the next flush.
+  List<MutationRetryPersistedEntry> get unreplayable =>
+      List.unmodifiable(_unreplayable);
 
   bool get isEmpty => _entries.isEmpty;
 
@@ -123,11 +141,16 @@ class InMemoryMutationRetryQueue {
     return list;
   }
 
-  /// Schedules or replaces a mutation. The next eligible attempt time is
-  /// [initialDelay] after "now" (see constructor).
+  /// Schedules a mutation. The next eligible attempt time is [initialDelay]
+  /// after "now" (see constructor).
   ///
   /// When [persistPayload] is set, [idempotent] must be true and the entry can
   /// be written to [persistenceStorage] for replay after restart.
+  ///
+  /// The queue owns [id]. A second [schedule] for the same id keeps the
+  /// existing runner, [MutationRetrySnapshot.attemptCount], and
+  /// [MutationRetrySnapshot.nextRetryAt] so a generated replay that re-enters
+  /// the command does not reset backoff. A new [persistPayload] is stored.
   MutationRetrySnapshot schedule({
     required String id,
     required bool idempotent,
@@ -140,6 +163,14 @@ class InMemoryMutationRetryQueue {
       throw ArgumentError(
         'persistPayload requires idempotent mutations.',
       );
+    }
+    final existing = _entries[id];
+    if (existing != null) {
+      if (persistPayload != null) {
+        _persistPayloads[id] = persistPayload;
+        _notifyChanged();
+      }
+      return existing.toSnapshot();
     }
     final when = _now().add(initialDelay);
     final entry = _QueuedMutation(
@@ -164,15 +195,23 @@ class InMemoryMutationRetryQueue {
   Future<void> hydrateFromPersistence(Ref ref) async {
     final storage = _persistenceStorage;
     if (storage == null || _hydratedFromDisk) return;
+    await flush();
     _hydratedFromDisk = true;
     final raw = await storage.read(mutationRetryPersistenceStateKey);
     if (raw == null || raw.isEmpty) return;
 
     final list = MutationRetryPersistedEntry.decodeList(raw);
+    var changed = false;
     for (final disk in list) {
       if (_entries.containsKey(disk.id)) continue;
+      if (_unreplayable.any((e) => e.id == disk.id)) continue;
       final replay = MutationRetryReplayRegistry.lookup(disk.payload.opKey);
-      if (replay == null) continue;
+      if (replay == null) {
+        _unreplayable.add(disk);
+        _onUnreplayable?.call(disk);
+        changed = true;
+        continue;
+      }
       final entry = _QueuedMutation(
         id: disk.id,
         label: disk.label,
@@ -183,8 +222,9 @@ class InMemoryMutationRetryQueue {
       entry.attemptCount = disk.attemptCount;
       _entries[disk.id] = entry;
       _persistPayloads[disk.id] = disk.payload;
+      changed = true;
     }
-    _notifyChanged();
+    if (changed) _notifyChanged();
   }
 
   /// Removes an entry without running it. Returns whether an entry existed.
@@ -198,11 +238,28 @@ class InMemoryMutationRetryQueue {
   }
 
   void clear() {
-    if (_entries.isEmpty && _persistPayloads.isEmpty) return;
+    if (_entries.isEmpty && _persistPayloads.isEmpty && _unreplayable.isEmpty) {
+      return;
+    }
     _entries.clear();
     _persistPayloads.clear();
+    _unreplayable.clear();
     _notifyChanged();
   }
+
+  /// Drops entries that could not be replayed and flushes the remainder.
+  void discardUnreplayable() {
+    if (_unreplayable.isEmpty) return;
+    _unreplayable.clear();
+    _notifyChanged();
+  }
+
+  /// Completes every persistence write already queued.
+  Future<void> flush() => _persistChain;
+
+  /// Waits for outstanding persistence writes. Further [schedule] calls still
+  /// work; call this before disposing a store that backs the queue.
+  Future<void> dispose() => flush();
 
   /// Runs the mutation for [id]. On success the entry is removed. On failure
   /// [attemptCount] is incremented and [nextRetryAt] is set using
@@ -213,6 +270,9 @@ class InMemoryMutationRetryQueue {
   }) async {
     final entry = _entries[id];
     if (entry == null) return MutationRetryAttemptResult.notFound;
+    if (!_inFlight.add(id)) {
+      return MutationRetryAttemptResult.alreadyInFlight;
+    }
 
     try {
       await entry.run();
@@ -226,6 +286,8 @@ class InMemoryMutationRetryQueue {
       entry.nextRetryAt = _now().add(failureBackoff);
       _notifyChanged();
       return MutationRetryAttemptResult.failed;
+    } finally {
+      _inFlight.remove(id);
     }
   }
 
@@ -256,7 +318,9 @@ class InMemoryMutationRetryQueue {
     final storage = _persistenceStorage;
     if (storage == null) return;
 
-    final out = <MutationRetryPersistedEntry>[];
+    final out = <MutationRetryPersistedEntry>[
+      ..._unreplayable,
+    ];
     for (final e in _entries.entries) {
       final payload = _persistPayloads[e.key];
       if (payload == null) continue;
@@ -285,7 +349,14 @@ class InMemoryMutationRetryQueue {
   void _notifyChanged() {
     final onChanged = _onChanged;
     if (onChanged != null) onChanged(pending);
-    unawaited(_flushPersistence());
+    unawaited(_enqueueFlush());
+  }
+
+  Future<void> _enqueueFlush() {
+    if (_persistenceStorage == null) return Future<void>.value();
+    final scheduled = _persistChain.then((_) => _flushPersistence());
+    _persistChain = scheduled.then((_) {}, onError: (_) {});
+    return scheduled;
   }
 }
 
@@ -314,6 +385,10 @@ final mutationRetryQueueProvider = Provider<InMemoryMutationRetryQueue>((ref) {
       queue.hydrateFromPersistence(ref);
     });
   }
+
+  ref.onDispose(() {
+    unawaited(queue.dispose());
+  });
 
   return queue;
 });

@@ -253,6 +253,71 @@ void main() {
       );
     });
 
+    test('empty putList is a stored miss, not an uncached miss', () async {
+      await cache.putList('missingUser', const [],
+          ttl: const Duration(minutes: 3));
+
+      final users = await cache.readList('missingUser');
+
+      expect(users, isNotNull);
+      expect(users, isEmpty);
+      expect(await cache.readList('neverWritten'), isNull);
+    });
+
+    test('putList of maxItems stays readable (no mid-write eviction)',
+        () async {
+      cache = GeneratedEntityCache<TestUser>(
+        storage: storage,
+        entityType: 'TestUser',
+        cacheVersion: 1,
+        maxItems: 2,
+        idOf: (user) => user.id,
+        toJson: (user) => user.toJson(),
+        fromJson: TestUser.fromJson,
+        now: () => now,
+      );
+
+      await cache.putList(
+        'pair',
+        const [
+          TestUser(id: 1, name: 'Alex'),
+          TestUser(id: 2, name: 'Sam'),
+        ],
+        ttl: const Duration(minutes: 3),
+      );
+
+      final users = await cache.readList('pair');
+      expect(users, isNotNull);
+      expect(users!.map((user) => user.id), [1, 2]);
+    });
+
+    test('putList larger than maxItems throws', () async {
+      cache = GeneratedEntityCache<TestUser>(
+        storage: storage,
+        entityType: 'TestUser',
+        cacheVersion: 1,
+        maxItems: 2,
+        idOf: (user) => user.id,
+        toJson: (user) => user.toJson(),
+        fromJson: TestUser.fromJson,
+        now: () => now,
+      );
+
+      expect(
+        () => cache.putList(
+          'tooBig',
+          const [
+            TestUser(id: 1, name: 'A'),
+            TestUser(id: 2, name: 'B'),
+            TestUser(id: 3, name: 'C'),
+          ],
+          ttl: const Duration(minutes: 3),
+        ),
+        throwsArgumentError,
+      );
+      expect(await cache.readList('tooBig'), isNull);
+    });
+
     test('throws when entity id is null', () async {
       final cacheWithNullId = GeneratedEntityCache<TestUser>(
         storage: storage,

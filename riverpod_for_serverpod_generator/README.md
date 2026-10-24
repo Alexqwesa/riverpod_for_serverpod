@@ -336,5 +336,11 @@ validation annotation `arg` values must match real endpoint method parameters.
 (`missing_id_field`). A cached query whose entity or method name looks like a
 token, password, TOTP, session cookie, or recovery code warns
 (`cached_secret`). `reportStale: true` with `backgroundRefresh: false` warns
-(`report_stale_requires_background_refresh`). The CLI prints warnings and
-throws on errors. `build_runner` logs both.
+(`report_stale_requires_background_refresh`). `reportStale` also enables
+`readList(..., allowStale: true)`; it is not a report-only flag. The CLI
+prints warnings and throws on errors. `build_runner` logs both.
+
+Idempotent mutation replay keys are `project:Endpoint.method` or
+`module:<nickname>:Endpoint.method`. Persist args are passed through
+`encodeMutationRetryArgs`. Family stale/refresh warnings use the cache
+index key (method + arguments).

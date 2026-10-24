@@ -1,5 +1,15 @@
 ## 4.0.0
 
+- Mutation replay keys are `project:Endpoint.method` or
+  `module:<nickname>:Endpoint.method`. Persist args use
+  `encodeMutationRetryArgs`; replay reconstructs lists, dates, nulls, and
+  protocol models after JSON decode.
+- SWR stale/refresh warning keys use the cache index key (includes family
+  arguments). Successful refresh calls `clearRefreshFailure` for that key.
+- `reportStale` remains the stale-serve switch (`allowStale: true`), not
+  report-only. Nullable cached queries write an empty index for `null`.
+- `OptimisticPolicy.patchLocalCache` is documented as pending-sync only.
+
 - Generated cache reads use `generatedSharedCacheStorageProvider`,
   `generatedUserPrivateCacheStorageProvider`, or
   `generatedEncryptedCacheStorageProvider`. `CachedQueryInfo.secure` is

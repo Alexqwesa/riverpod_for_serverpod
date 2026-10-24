@@ -95,6 +95,9 @@ class GeneratedCacheSession {
       );
     }
     retryQueue?.clear();
+    if (retryQueue != null) {
+      await retryQueue.flush();
+    }
     await encryptedKeyValue.delete(mutationRetryPersistenceStateKey);
     await _closeRegisteredBox(userPrivateKeyValue);
     await _closeRegisteredBox(encryptedKeyValue);

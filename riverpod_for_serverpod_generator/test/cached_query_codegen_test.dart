@@ -97,4 +97,37 @@ void main() {
       expect(keepAliveTtlExpression(m), 'Duration(hours: 1)');
     });
   });
+
+  group('buildCachedQueryBlock', () {
+    test('nullable query writes an empty index for a null result', () {
+      final m = MyMethodMeta(
+        'getRole',
+        'Future<Role?>',
+        [MyParamMeta('id', 'int', null)],
+        [],
+        true,
+        false,
+        innerProviderName: 'RefAdminEndpoint',
+        cachedQuery: const CachedQueryMeta(
+          entity: 'Role',
+          backgroundRefresh: false,
+        ),
+      );
+      final block = buildCachedQueryBlock(
+        m: m,
+        shape: parseCachedQueryReturnType('Role?')!,
+        clientCallAwaitResult: 'final result = await call;',
+        cacheForLine: 'ref.cacheFor(const Duration(minutes: 3));',
+      );
+      expect(
+        block,
+        contains(
+          'await cache.putList(indexKey, [if (result != null) result], ttl:',
+        ),
+      );
+      expect(block, contains('if (cachedList != null)'));
+      expect(block, contains('cachedList.isEmpty ? null : cachedList.first'));
+      expect(block, isNot(contains('if (result != null) {')));
+    });
+  });
 }

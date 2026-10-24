@@ -1,6 +1,10 @@
 import 'package:meta/meta.dart';
 
 /// Aggregated UI state for failed cached-query refreshes.
+///
+/// [failedRefreshCount] is the sum of per-source failures.
+/// [RefreshWarningNotifier.clearRefreshFailure] drops one source;
+/// [RefreshWarningNotifier.clearRefreshFailures] drops every refresh source.
 @immutable
 class RefreshWarningState {
   const RefreshWarningState({

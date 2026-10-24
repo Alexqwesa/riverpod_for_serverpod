@@ -77,6 +77,22 @@ final container = ProviderContainer(
 ```
 
 Mutation retry persistence is stored on the **encrypted** KV while signed in.
+Operation keys are `project:Endpoint.method` or
+`module:<nickname>:Endpoint.method`. Persist args go through
+`encodeMutationRetryArgs` so `List<String>`, `DateTime`, nulls, and protocol
+`toJson()` models survive restart. Queue writes are serialized; call
+`flush()` / `dispose()` before closing the store. Entries whose `opKey` has
+no registered replay stay on disk as `unreplayable` until
+`discardUnreplayable()` or `clear()`. A second `schedule` of the same id
+keeps attempt count and backoff (queue ownership).
+
+`GeneratedEntityCache.putList` writes the index before LRU eviction. A list
+longer than `maxItems` throws. An empty list is a stored miss (`[]`); a
+missing index is uncached (`null`). Nullable generated queries use the empty
+index for a known-null result.
+
+`OptimisticPolicy.patchLocalCache` only sets `pendingSync` on the previous
+row. It does not patch entity fields.
 
 Prefer `GeneratedCacheSession` for login/logout. Rebuild `ProviderScope`
 after each change — overrides are a snapshot:
@@ -112,16 +128,21 @@ retries into one state object. Generated mutation commands record a queued
 mutation warning when a connection-like failure is eligible for retry. The
 default `mutationRetryQueueProvider` keeps `queuedMutationCount` synchronized
 after queue schedule, retry, cancel, and clear operations. Generated cached
-queries clear refresh-failure warnings after a successful remote refresh while
-preserving queued mutation warnings.
+queries call `clearRefreshFailure(sourceKey)` after a successful remote
+refresh so one healthy query does not hide another query that is still
+broken. `clearRefreshFailures()` still zeros every refresh source; generated
+code does not use that global clear. Queued mutation warnings stay.
 
 `staleCacheWarningProvider` is separate and opt-in. Set
-`@CachedQuery(reportStale: true)` on a background-refresh query. When that
-query serves an expired index, it records `staleObjectCount` (the index id
-count) and `isSyncing`. A successful refresh clears that source. A failed
-refresh keeps the count and clears `isSyncing`. A still-fresh cache hit does
-not touch the notifier. Queries without the flag never do. UI copy while
-syncing: `Syncing with server, $n objects still stale`.
+`@CachedQuery(reportStale: true)` on a background-refresh query. That flag
+also enables `readList(..., allowStale: true)`. When that query serves an
+expired index, it records `staleObjectCount` (the index id count) and
+`isSyncing`. A successful refresh clears that source. A failed refresh keeps
+the count and clears `isSyncing`. A still-fresh cache hit does not touch the
+notifier. Queries without the flag never serve expired rows and never touch
+the notifier. UI copy while syncing: `Syncing with server, $n objects still
+stale`. Family instances use the cache index key (endpoint + method + args),
+not the method name alone.
 
 ```dart
 final warning = ref.watch(refreshWarningProvider);

@@ -28,6 +28,11 @@ class GeneratedEntityCache<T> {
   }) : now = now ?? DateTime.now;
 
   Future<void> putOne(T entity, {bool pendingSync = false}) async {
+    await _writeEntity(entity, pendingSync: pendingSync);
+    await evictLeastRecentlyUsed();
+  }
+
+  Future<void> _writeEntity(T entity, {bool pendingSync = false}) async {
     final id = idOf(entity);
     if (id == null) {
       throw ArgumentError.value(entity, 'entity', 'Entity id cannot be null.');
@@ -43,7 +48,6 @@ class GeneratedEntityCache<T> {
         pendingSync: pendingSync,
       ),
     );
-    await evictLeastRecentlyUsed();
   }
 
   Future<T?> getById(Object id) async {
@@ -73,11 +77,30 @@ class GeneratedEntityCache<T> {
     );
   }
 
+  /// Writes [entities] then the index, then evicts.
+  ///
+  /// An empty [entities] list is a stored miss: [readList] returns `[]`, not
+  /// `null`. Generated nullable queries use that as "known missing".
+  ///
+  /// Throws [ArgumentError] when [entities] is longer than [maxItems]. A
+  /// mid-write LRU pass would otherwise leave the new index pointing at
+  /// evicted ids. Cross-list overflow can still evict older indexes after
+  /// this write.
   Future<void> putList(
     String indexKey,
     List<T> entities, {
     required Duration ttl,
   }) async {
+    final limit = maxItems;
+    if (limit != null && entities.length > limit) {
+      throw ArgumentError.value(
+        entities.length,
+        'entities',
+        'putList refuses a list larger than maxItems ($limit). '
+            'The index would otherwise reference evicted entities.',
+      );
+    }
+
     final ids = <String>[];
     for (final entity in entities) {
       final id = idOf(entity);
@@ -89,7 +112,7 @@ class GeneratedEntityCache<T> {
         );
       }
       ids.add('$id');
-      await putOne(entity);
+      await _writeEntity(entity);
     }
 
     await storage.writeIndex(
@@ -102,6 +125,7 @@ class GeneratedEntityCache<T> {
         cacheVersion: cacheVersion,
       ),
     );
+    await evictLeastRecentlyUsed();
   }
 
   Future<List<T>?> readList(

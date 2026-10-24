@@ -12,8 +12,10 @@ import 'package:riverpod_for_serverpod_generator/src/generation/generated_names.
 import 'package:riverpod_for_serverpod_generator/src/generation/import_resolver.dart';
 import 'package:riverpod_for_serverpod_generator/src/generation/type_import_allocator.dart';
 import 'package:riverpod_for_serverpod_generator/src/manifest_emitter.dart';
+import 'package:riverpod_for_serverpod_generator/src/model/endpoint_id.dart';
 import 'package:riverpod_for_serverpod_generator/src/model/endpoint_meta.dart';
 import 'package:riverpod_for_serverpod_generator/src/model/endpoint_source.dart';
+import 'package:riverpod_for_serverpod_generator/src/mutation_replay_args.dart';
 import 'package:riverpod_for_serverpod_generator/src/types.dart';
 
 const _providerWatchesCode = '''
@@ -408,6 +410,7 @@ ${emitProviderRetry ? 'Duration? _noProviderRetry(int retryCount, Object error) 
               entityCacheTemplates: entityCacheTemplates,
               methodToClientField: methodToClientField,
               generatedClassName: generatedClassName,
+              moduleNickname: bound.source.moduleNickname,
             ),
           ),
           Code(
@@ -469,8 +472,15 @@ String _buildMutationRetryReplayBootstrap(List<BoundEndpoint> endpoints) {
       if (meta == null) continue;
       if (!meta.idempotent || meta.retry == 'RetryPolicy.none') continue;
       any = true;
+      final nickname = bound.source.moduleNickname?.trim();
+      final endpointId = (nickname == null || nickname.isEmpty)
+          ? EndpointId.project(bound.endpoint.name)
+          : EndpointId.module(
+              module: nickname,
+              endpoint: bound.endpoint.name,
+            );
       buf.writeln(
-        "  MutationRetryReplayRegistry.register(r'${bound.endpoint.name}.${m.name}', (ref, args) async {",
+        "  MutationRetryReplayRegistry.register(r'${endpointId.operationKey(m.name)}', (ref, args) async {",
       );
       buf.writeln(
         '    await ${bound.generatedClassName}Commands.${m.name}(ref.read, ref.invalidate${_replayMutationArgsFromMap(m)});',
@@ -496,22 +506,5 @@ String _replayMutationArgsFromMap(MyMethodMeta m) {
   return ', ${parts.join(', ')}';
 }
 
-String _castArgReadForMutationReplay(MyParamMeta p) {
-  final key = "args[r'${p.name}']";
-  final t = p.type.replaceAll(' ', '');
-  if (t == 'int') return '$key as int';
-  if (t == 'int?') return '$key as int?';
-  if (t == 'double') return '($key as num).toDouble()';
-  if (t == 'double?') {
-    return '$key != null ? ($key! as num).toDouble() : null';
-  }
-  if (t == 'String') return '$key as String';
-  if (t == 'String?') return '$key as String?';
-  if (t == 'bool') return '$key as bool';
-  if (t == 'bool?') return '$key as bool?';
-  if (t == 'DateTime') return 'DateTime.parse($key! as String)';
-  if (t == 'DateTime?') {
-    return '$key != null ? DateTime.parse($key! as String) : null';
-  }
-  return '$key as ${p.type}';
-}
+String _castArgReadForMutationReplay(MyParamMeta p) =>
+    decodeMutationRetryArgExpression(p);

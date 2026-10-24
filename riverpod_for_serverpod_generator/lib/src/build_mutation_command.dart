@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:recase/recase.dart';
 import 'package:riverpod_for_serverpod_generator/src/cached_query_codegen.dart';
+import 'package:riverpod_for_serverpod_generator/src/mutation_operation_key.dart';
 import 'package:riverpod_for_serverpod_generator/src/types.dart';
 
 /// Emits `abstract final class Ref…Commands { … }` or empty when there are no
@@ -13,6 +14,7 @@ String buildMutationCommandsClass({
   Map<String, EntityCacheTemplate> entityCacheTemplates = const {},
   Map<String, String> methodToClientField = const {},
   String? generatedClassName,
+  String? moduleNickname,
 }) {
   if (mutationMethods.isEmpty) return '';
 
@@ -27,6 +29,7 @@ String buildMutationCommandsClass({
       entityCacheTemplates: entityCacheTemplates,
       methodToClientField: methodToClientField,
       generatedClassName: refClass,
+      moduleNickname: moduleNickname,
     ));
   }
   buf.writeln('}');
@@ -269,6 +272,7 @@ String buildMutationCommandMethod({
   Map<String, EntityCacheTemplate> entityCacheTemplates = const {},
   Map<String, String> methodToClientField = const {},
   String? generatedClassName,
+  String? moduleNickname,
 }) {
   final meta = method.mutationCommand!;
   final template = entityCacheTemplates[meta.affects];
@@ -277,7 +281,16 @@ String buildMutationCommandMethod({
   final hookCall =
       '$refClass.$hook(read, invalidate${_invalidateHookArgs(method)})';
   final retryEnabled = meta.retry != 'RetryPolicy.none';
-  final queueId = _mutationQueueIdExpression(endpointClassName, method, meta);
+  final operationKey = mutationOperationKey(
+    endpointClassName: endpointClassName,
+    methodName: method.name,
+    moduleNickname: moduleNickname,
+  );
+  final queueId = mutationQueueIdExpression(
+    operationKey: operationKey,
+    method: method,
+    meta: meta,
+  );
   final timeoutSuffix =
       method.timeout != null ? '.timeout(const ${method.timeout})' : '';
 
@@ -339,6 +352,9 @@ String buildMutationCommandMethod({
       );
       buffer.writeln('    if (__mutOptimisticPrev != null) {');
       buffer.writeln(
+        '      // OptimisticPolicy.patchLocalCache: pendingSync only; fields unchanged.',
+      );
+      buffer.writeln(
         '      await __mutEntityCache.putOne(__mutOptimisticPrev!, pendingSync: true);',
       );
       buffer.writeln('    }');
@@ -392,9 +408,11 @@ String buildMutationCommandMethod({
   if (meta.idempotent) {
     buffer.writeln('          persistPayload: MutationRetryPersistedPayload(');
     buffer.writeln(
-      "            opKey: r'$endpointClassName.${method.name}',",
+      "            opKey: r'$operationKey',",
     );
-    buffer.writeln('            args: {${_mutationPersistArgsMap(method)}},');
+    buffer.writeln(
+      '            args: encodeMutationRetryArgs({${_mutationPersistArgsMap(method)}}),',
+    );
     buffer.writeln('          ),');
   }
   buffer.writeln('          run: () async {');
@@ -458,20 +476,6 @@ String _invalidateHookArgs(MyMethodMeta method) {
   }
   if (args.isEmpty) return '';
   return ', ${args.join(', ')}';
-}
-
-String _mutationQueueIdExpression(
-  String endpointClassName,
-  MyMethodMeta method,
-  MutationCommandMeta meta,
-) {
-  final idArg = meta.idArg;
-  if (idArg != null &&
-      (method.positionalParams.any((p) => p.name == idArg) ||
-          method.namedParams.any((p) => p.name == idArg))) {
-    return "'$endpointClassName.${method.name}.\$$idArg'";
-  }
-  return "'$endpointClassName.${method.name}'";
 }
 
 void _writeMutationCommandValidations(

@@ -1,6 +1,46 @@
 import 'dart:convert';
 
+/// JSON-normalizes a mutation argument so persist → restart → replay works.
+///
+/// [DateTime] becomes an ISO-8601 string. Values with `toJson()` (Serverpod
+/// protocol models) become maps. Lists and maps are walked. Primitives and
+/// `null` are left as-is.
+Object? encodeMutationRetryArg(Object? value) {
+  if (value == null || value is num || value is String || value is bool) {
+    return value;
+  }
+  if (value is DateTime) return value.toIso8601String();
+  if (value is List) {
+    return [for (final item in value) encodeMutationRetryArg(item)];
+  }
+  if (value is Map) {
+    return {
+      for (final entry in value.entries)
+        '${entry.key}': encodeMutationRetryArg(entry.value),
+    };
+  }
+  try {
+    return encodeMutationRetryArg((value as dynamic).toJson());
+  } catch (e) {
+    throw ArgumentError(
+      'Cannot persist mutation argument of type ${value.runtimeType}. '
+      'Use JSON-serializable values (primitives, DateTime, List, Map, '
+      'or an object with toJson()).',
+    );
+  }
+}
+
+/// JSON-normalizes every value in a persist-args map.
+Map<String, Object?> encodeMutationRetryArgs(Map<String, Object?> args) => {
+      for (final entry in args.entries)
+        entry.key: encodeMutationRetryArg(entry.value),
+    };
+
 /// Serializable args for replaying an idempotent mutation after restart.
+///
+/// [args] should already be JSON-safe ([encodeMutationRetryArgs]). [toJson]
+/// encodes them again so a raw [DateTime] or protocol model still survives
+/// `jsonEncode`.
 class MutationRetryPersistedPayload {
   final String opKey;
   final Map<String, Object?> args;
@@ -12,7 +52,7 @@ class MutationRetryPersistedPayload {
 
   Map<String, Object?> toJson() => {
         'opKey': opKey,
-        'args': args,
+        'args': encodeMutationRetryArgs(args),
       };
 
   factory MutationRetryPersistedPayload.fromJson(Map<String, Object?> json) {
@@ -48,7 +88,7 @@ class MutationRetryPersistedEntry {
         'nextRetryAt': nextRetryAt?.toIso8601String(),
         'attemptCount': attemptCount,
         'opKey': payload.opKey,
-        'args': payload.args,
+        'args': encodeMutationRetryArgs(payload.args),
       };
 
   factory MutationRetryPersistedEntry.fromJson(Map<String, Object?> json) {

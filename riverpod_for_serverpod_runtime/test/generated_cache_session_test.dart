@@ -84,7 +84,7 @@ void main() {
       ),
       run: () async {},
     );
-    await Future<void>.delayed(Duration.zero);
+    await queue.flush();
     expect(
       await encryptedKv.read(mutationRetryPersistenceStateKey),
       isNotNull,

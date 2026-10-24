@@ -54,12 +54,13 @@ enum CacheDataKind {
   encrypted,
 }
 
-/// Whether a mutation command should optimistically update local entity cache
-/// entries before the server responds.
+/// Whether a mutation command should mark the local entity cache row as
+/// pending-sync before the server responds.
 ///
 /// Use as [MutationCommand.optimistic]. The generator **does** branch on this:
-/// [patchLocalCache] enables the optimistic patch path in generated mutation
-/// command code.
+/// [patchLocalCache] enables the pending-sync path in generated mutation
+/// command code. It does **not** copy mutation argument values onto cached
+/// fields.
 ///
 /// Only valid on endpoint **methods** annotated with [MutationCommand] (first
 /// parameter `Session session`).
@@ -67,7 +68,11 @@ enum OptimisticPolicy {
   /// No optimistic updates; the generated command waits on the server result.
   none,
 
-  /// Patch the bound entity cache using returned data where applicable.
+  /// Writes the existing cached row back with `pendingSync: true`.
+  ///
+  /// Fields stay as they were. A failed mutation that is not enqueued
+  /// restores `pendingSync: false` on that same previous row. Field-value
+  /// patches with rollback are not implemented.
   ///
   /// **Codegen-visible**: affects emitted mutation command logic.
   patchLocalCache,
@@ -212,9 +217,12 @@ class CachedQuery {
   /// auto-dispose `FutureProvider` without background refresh.
   final bool backgroundRefresh;
 
-  /// When true, a stale-while-revalidate hit that serves an expired index
-  /// reports that id count on `staleCacheWarningProvider` and clears it after
-  /// the background refresh succeeds.
+  /// Opt-in stale **serve + report**, not report-only.
+  ///
+  /// When true, generated SWR calls `readList(..., allowStale: true)` so an
+  /// expired index can be returned offline, then reports that id count on
+  /// `staleCacheWarningProvider` and clears it after the background refresh
+  /// succeeds. Queries without this flag never pass `allowStale: true`.
   ///
   /// Default is false. A still-fresh cache hit does not report. Requires
   /// [backgroundRefresh]. This is separate from failed-refresh warnings.

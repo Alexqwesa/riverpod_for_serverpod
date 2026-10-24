@@ -59,6 +59,28 @@ void main() {
       expect(s.nextRetryAt, isNull);
     });
 
+    test('clearRefreshFailure leaves another query\'s failure in place', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      container
+          .read(refreshWarningProvider.notifier)
+          .recordFailure(sourceKey: 'queryA', error: 'offline-a');
+      container
+          .read(refreshWarningProvider.notifier)
+          .recordFailure(sourceKey: 'queryB', error: 'offline-b');
+
+      container
+          .read(refreshWarningProvider.notifier)
+          .clearRefreshFailure('queryA');
+
+      final s = container.read(refreshWarningProvider);
+      expect(s.failedRefreshCount, 1);
+      expect(s.lastSourceKey, 'queryB');
+      expect(s.lastMessage, contains('offline-b'));
+      expect(s.hasWarning, isTrue);
+    });
+
     test('clearRefreshFailures preserves queued mutation warning', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);

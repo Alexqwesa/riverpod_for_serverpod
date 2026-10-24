@@ -51,7 +51,9 @@ void main() {
               'queuedMutationCount: read(mutationRetryQueueProvider).length'));
       expect(code, contains('MutationRetryPersistedPayload'));
       expect(code, contains('persistPayload:'));
-      expect(code, contains("'AdminEndpoint.updateUserRole'"));
+      expect(code, contains("'project:AdminEndpoint.updateUserRole'"));
+      expect(code, contains("opKey: r'project:AdminEndpoint.updateUserRole'"));
+      expect(code, contains('encodeMutationRetryArgs('));
       expect(code, contains('invalidateAfterUpdateUserRole'));
       expect(
         code,
@@ -63,7 +65,7 @@ void main() {
           'RefAdminEndpoint.invalidateAfterUpdateUserRole(read, invalidate)',
         ),
       );
-      expect(code, contains("'AdminEndpoint.updateUserRole.\$userId'"));
+      expect(code, contains("'project:AdminEndpoint.updateUserRole.\$userId'"));
       expect(
         code,
         contains(
@@ -114,8 +116,84 @@ void main() {
 
       expect(code, contains('GeneratedEntityCache<UserSummary>'));
       expect(code, contains('__mutOptimisticPrev'));
+      expect(code, contains('pendingSync: true'));
+      expect(
+        code,
+        contains(
+          'OptimisticPolicy.patchLocalCache: pendingSync only; fields unchanged.',
+        ),
+      );
       expect(code, contains('getUser'));
       expect(code, contains('__mutRefetched'));
+    });
+
+    test('module nickname qualifies replay opKey and queue id', () {
+      final code = buildMutationCommandsClass(
+        endpointClassName: 'UserEndpoint',
+        clientField: 'modules.identity.user',
+        moduleNickname: 'identity',
+        mutationMethods: [
+          MyMethodMeta(
+            'syncUsers',
+            'Future<void>',
+            [MyParamMeta('userId', 'int', null)],
+            [],
+            true,
+            false,
+            innerProviderName: 'RefIdentityUserEndpoint',
+            mutationCommand: const MutationCommandMeta(
+              affects: 'User',
+              idArg: 'userId',
+              idempotent: true,
+              retry: 'RetryPolicy.connectionOnly',
+            ),
+          ),
+        ],
+      );
+
+      expect(
+        code,
+        contains("opKey: r'module:identity:UserEndpoint.syncUsers'"),
+      );
+      expect(
+        code,
+        contains("'module:identity:UserEndpoint.syncUsers.\$userId'"),
+      );
+      expect(code, isNot(contains("opKey: r'UserEndpoint.syncUsers'")));
+    });
+
+    test('persist args wrap DateTime, lists, nulls, and models for replay', () {
+      final code = buildMutationCommandsClass(
+        endpointClassName: 'StaffEndpoint',
+        clientField: 'staff',
+        mutationMethods: [
+          MyMethodMeta(
+            'saveTask',
+            'Future<void>',
+            [
+              MyParamMeta('taskId', 'String', null),
+              MyParamMeta('tags', 'List<String>', null),
+              MyParamMeta('dueAt', 'DateTime?', null),
+              MyParamMeta('row', 'StaffTask', null),
+            ],
+            [],
+            true,
+            false,
+            innerProviderName: 'RefStaffEndpoint',
+            mutationCommand: const MutationCommandMeta(
+              affects: 'StaffTask',
+              idArg: 'taskId',
+              idempotent: true,
+              retry: 'RetryPolicy.connectionOnly',
+            ),
+          ),
+        ],
+      );
+
+      expect(code, contains('encodeMutationRetryArgs({'));
+      expect(code, contains("r'tags': tags"));
+      expect(code, contains("r'dueAt': dueAt"));
+      expect(code, contains("r'row': row"));
     });
 
     test(

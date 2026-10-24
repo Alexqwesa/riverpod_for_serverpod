@@ -163,11 +163,14 @@ void main() {
       expect(src, contains('generatedSharedCacheStorageProvider'));
       expect(src, contains('readList(indexKey)'));
       expect(src, contains('putList(indexKey, result'));
-      expect(src, contains('clearRefreshFailures'));
+      expect(src,
+          contains('clearRefreshFailure(r\'RefAdminEndpoint.listRoles\')'));
+      expect(src, isNot(contains('clearRefreshFailures()')));
       expect(src, contains('Future.microtask'));
       expect(src, contains('AsyncData(fresh)'));
       expect(src, contains('refreshWarningProvider'));
       expect(src, contains("sourceKey: r'RefAdminEndpoint.listRoles'"));
+      expect(src, isNot(contains('allowStale: true')));
       expect(src, isNot(contains('staleCacheWarningProvider')));
     });
 
@@ -197,8 +200,74 @@ void main() {
       expect(src, contains('staleCacheWarningProvider'));
       expect(src, contains('recordStaleServing'));
       expect(src, contains('clearStaleServing'));
-      expect(src, contains("finishStaleRefresh(\n            r'RefAdminEndpoint.listRoles',"));
+      expect(
+          src,
+          contains(
+              "finishStaleRefresh(\n            r'RefAdminEndpoint.listRoles',"));
       expect(src, contains('if (staleCount > 0)'));
+    });
+
+    test('family SWR warnings use the cache index key, not the method name',
+        () {
+      final m = MyMethodMeta(
+        'listTasks',
+        'Future<List<Task>>',
+        [MyParamMeta('projectId', 'String', null)],
+        [],
+        true,
+        false,
+        innerProviderName: 'RefStaffEndpoint',
+        cachedQuery: const CachedQueryMeta(
+          entity: 'Task',
+          reportStale: true,
+        ),
+      );
+      final src = buildCachedQueryNotifierSource(
+        m: m,
+        clientField: 'staff',
+        returnType: 'List<Task>',
+        host: swrNotifierHostParams(m),
+        refWatchBlock: 'ref.ignore();',
+      )!;
+      expect(
+        src,
+        contains(
+          "r'RefStaffEndpoint.listTasks' + ':' + jsonEncode([projectId])",
+        ),
+      );
+      expect(
+        src,
+        isNot(contains("sourceKey: r'RefStaffEndpoint.listTasks',")),
+      );
+      expect(src, contains('clearRefreshFailure('));
+    });
+
+    test('nullable SWR caches an empty index for a null result', () {
+      final m = MyMethodMeta(
+        'getTask',
+        'Future<Task?>',
+        [MyParamMeta('taskId', 'String', null)],
+        [],
+        true,
+        false,
+        innerProviderName: 'RefStaffEndpoint',
+        cachedQuery: const CachedQueryMeta(entity: 'Task'),
+      );
+      final src = buildCachedQueryNotifierSource(
+        m: m,
+        clientField: 'staff',
+        returnType: 'Task?',
+        host: swrNotifierHostParams(m),
+        refWatchBlock: 'ref.ignore();',
+      )!;
+      expect(
+        src,
+        contains(
+          'await cache.putList(indexKey, [if (result != null) result], ttl:',
+        ),
+      );
+      expect(src, contains('cachedList != null'));
+      expect(src, contains('cachedList.isEmpty ? null : cachedList.first'));
     });
 
     test('CachedQuery backgroundRefresh false keeps FutureProvider cache path',
@@ -220,7 +289,8 @@ void main() {
       expect(code, contains('GeneratedEntityCache<Role>'));
       expect(code, contains('try {'));
       expect(code, contains('refreshWarningProvider'));
-      expect(code, contains('clearRefreshFailures'));
+      expect(code, contains('clearRefreshFailure('));
+      expect(code, isNot(contains('clearRefreshFailures()')));
     });
 
     test('cacheFor and putList use CachedQuery.ttl over cacheTtl', () {

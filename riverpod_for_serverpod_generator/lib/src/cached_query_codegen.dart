@@ -134,7 +134,15 @@ String buildCachedQueryBlock({
       return cachedList;
     }
 '''
-      : '''
+      : shape.valueNullable
+          ? '''
+    final cachedList = await cache.readList(indexKey);
+    if (cachedList != null) {
+      $cacheForLine
+      return cachedList.isEmpty ? null : cachedList.first;
+    }
+'''
+          : '''
     final cachedList = await cache.readList(indexKey);
     if (cachedList != null && cachedList.isNotEmpty) {
       $cacheForLine
@@ -145,11 +153,7 @@ String buildCachedQueryBlock({
   final putBlock = shape.isList
       ? 'await cache.putList(indexKey, result, ttl: $ttlExpr);'
       : shape.valueNullable
-          ? '''
-    if (result != null) {
-      await cache.putList(indexKey, [result], ttl: $ttlExpr);
-    }
-'''
+          ? 'await cache.putList(indexKey, [if (result != null) result], ttl: $ttlExpr);'
           : 'await cache.putList(indexKey, [result], ttl: $ttlExpr);';
 
   final open = buildEntityCacheOpen(

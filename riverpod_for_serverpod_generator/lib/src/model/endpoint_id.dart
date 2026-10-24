@@ -17,6 +17,10 @@ class EndpointId {
   String get canonical =>
       isProject ? 'project:$endpoint' : 'module:$module:$endpoint';
 
+  /// Fully qualified mutation identity, e.g. `project:UserEndpoint.sync`
+  /// or `module:identity:UserEndpoint.sync`.
+  String operationKey(String method) => '$canonical.$method';
+
   @override
   bool operator ==(Object other) =>
       other is EndpointId && other.canonical == canonical;

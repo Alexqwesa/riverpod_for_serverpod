@@ -359,9 +359,12 @@ On connection-like failures, the command can enqueue work on `mutationRetryQueue
 providers. Background-refresh queries use stale-while-revalidate
 `AsyncNotifier` providers; other cached queries use `FutureProvider`. Refresh
 failures are aggregated through `refreshWarningProvider`. Opt-in
-`@CachedQuery(reportStale: true)` reports expired rows on
+`@CachedQuery(reportStale: true)` is the stale **serve + report** switch:
+generated SWR reads expired indexes (`allowStale: true`) and reports them on
 `staleCacheWarningProvider` (`Syncing with server, N objects still stale`).
-A fresh revalidation does not. Queries without the flag never touch it.
+A fresh revalidation does not. Queries without the flag never serve expired
+rows and never touch the notifier. Successful refresh clears that query's
+refresh warning only.
 
 Generated cached queries read from `generatedSharedCacheStorageProvider`,
 `generatedUserPrivateCacheStorageProvider`, or

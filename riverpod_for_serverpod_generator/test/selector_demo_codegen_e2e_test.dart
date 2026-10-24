@@ -161,17 +161,26 @@ void _assertGeneratedContracts(String text) {
   expect(text, contains('invalidateAfterSaveSelection'));
   expect(
     text,
-    contains('RefSelectorEndpoint.listChildrenInvalidate(invalidate, parentId);'),
+    contains(
+        'RefSelectorEndpoint.listChildrenInvalidate(invalidate, parentId);'),
   );
   expect(
     text,
-    contains('RefSelectorEndpoint.getSelectionInvalidate(invalidate, parentId);'),
+    contains(
+        'RefSelectorEndpoint.getSelectionInvalidate(invalidate, parentId);'),
   );
   expect(text, contains('selectorMutationControllerProvider'));
   expect(
     text,
     contains(
-      "MutationRetryReplayRegistry.register(r'SelectorEndpoint.saveSelection'",
+      "r'project:SelectorEndpoint.saveSelection'",
+    ),
+  );
+  expect(text, contains('encodeMutationRetryArgs('));
+  expect(
+    text,
+    contains(
+      '[for (final e in args[r\'selectedChildIds\'] as List) e as String]',
     ),
   );
 }

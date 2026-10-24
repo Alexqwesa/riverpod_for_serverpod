@@ -36,7 +36,7 @@ String _successfulResultBody(
     return '''
 $core
     $cacheFor
-    ref.read(refreshWarningProvider.notifier).clearRefreshFailures();
+    ref.read(refreshWarningProvider.notifier).clearRefreshFailure(${cachedQueryIndexKeyExpression(m)});
     return result;
 ''';
   }
@@ -67,7 +67,7 @@ try {
 $inner
   } catch (e, st) {
     ref.read(refreshWarningProvider.notifier).recordFailure(
-          sourceKey: r'${m.innerProviderName}.${m.name}',
+          sourceKey: ${cachedQueryIndexKeyExpression(m)},
           error: e,
         );
     rethrow;

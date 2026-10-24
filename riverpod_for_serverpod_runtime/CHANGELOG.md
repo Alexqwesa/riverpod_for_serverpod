@@ -1,5 +1,14 @@
 ## 4.0.0
 
+- Mutation persist args are JSON-normalized (`encodeMutationRetryArgs`) so
+  typed lists, `DateTime`, nulls, and `toJson()` models survive restart.
+- Retry queue writes are serialized, with `flush` / `dispose`. Unknown
+  replay `opKey`s stay on disk as `unreplayable`.
+- `schedule` of an existing id keeps attempt count and backoff.
+- `clearRefreshFailure(sourceKey)` clears one query; generated success
+  paths no longer call global `clearRefreshFailures()`.
+- `putList` evicts after the index write and refuses lists larger than
+  `maxItems`. An empty list is a stored miss.
 - Removed `generatedCacheStorageProvider`. Cache storage is
   `generatedSharedCacheStorageProvider`,
   `generatedUserPrivateCacheStorageProvider`, and
