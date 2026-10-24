@@ -10,14 +10,20 @@
   `reportStale` with `backgroundRefresh: false` warns.
   `finishStaleRefresh` is called with a positional source key.
 - Recognize `@KeepAliveFor` on plain read endpoint methods while continuing to support the deprecated `@CacheTtl` annotation.
-- Add `dart run riverpod_for_serverpod_generator generate` for a root Serverpod project with modules. Writes one `ref_endpoints.dart` into the root client (`--check`, `--verbose`, `--output`).
+- Add `dart run riverpod_for_serverpod_generator generate` for a root
+  Serverpod project with modules. Run it from the root `*_server` directory
+  (same style as `serverpod generate`, different tool). Writes one
+  `ref_endpoints.dart` into the root client (`--check`, `--verbose`,
+  `--output`).
 - Module endpoints use `Ref<Nickname><Endpoint>` and `client.modules.<nickname>.<endpoint>()`. Root endpoints stay `Ref<Endpoint>` / `client.<endpoint>()`.
 - Resolve model imports across the root client, module clients, and shared packages. Prefix only when two packages export the same type name.
 - `@RefInvalidate` bare names stay in the same project/module. Cross-package refs use `project:<Endpoint>` and `module:<nickname>:<Endpoint>`. Unknown or malformed targets fail generation.
-- `copy_ref_endpoints` still copies single-package `build_runner` output. When `config/generator.yaml` lists modules, it prints that `generate` is preferred.
+- `copy_ref_endpoints` still copies single-package `build_runner` output.
+  When `config/generator.yaml` lists modules, it prints that `generate`
+  is preferred.
 - Root `build_runner` scans modules listed in `config/generator.yaml` into
-  the server `ref_endpoints.dart`. `generate` remains the module entry
-  point that writes the root client. `type: module` packages are skipped.
+  the server `ref_endpoints.dart`. `generate` (from the root `*_server`
+  directory) writes the root client. `type: module` packages are skipped.
 
 ## 3.0.0
 

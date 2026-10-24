@@ -231,11 +231,20 @@ final StringSink ioStdout = io.stdout;
 final StringSink ioStderr = io.stderr;
 
 const generateUsage = '''
-Generate Riverpod endpoint wrappers into the root Serverpod client package.
+Write Riverpod endpoint wrappers into the root Serverpod client package.
 
-This is the module entry point: it always rescans root + modules and writes
-the root client file. Root build_runner also scans modules into the server
-package; use this command to write the client (and for --check).
+Same style as `serverpod generate`, different tool. Run this from the
+root *_server directory — the package that has pubspec.yaml and, when
+using modules, config/generator.yaml. Do not run it from the repo root,
+a module package, or the *_client / *_flutter package.
+
+  cd mypod_server
+  dart run riverpod_for_serverpod_generator generate
+
+`serverpod generate` still owns protocol/endpoint codegen. This command
+rescans the root server plus modules listed in config/generator.yaml
+and writes lib/ref_endpoints.dart in the root client. `build_runner`
+writes the server copy of the same library.
 
 Usage:
   dart run riverpod_for_serverpod_generator generate [options]

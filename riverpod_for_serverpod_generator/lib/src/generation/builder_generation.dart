@@ -10,8 +10,10 @@ import 'package:riverpod_for_serverpod_generator/src/model/endpoint_meta.dart';
 /// `build_runner` still writes the server file. `generate` writes the client.
 const builderScannedModulesMessage = '''
 Scanned Serverpod modules into this package's lib/src/generated/ref_endpoints.dart.
-Prefer `dart run riverpod_for_serverpod_generator generate` to write the root
-client file directly. Module-only edits may not retrigger build_runner.
+From this root *_server directory, prefer:
+  dart run riverpod_for_serverpod_generator generate
+That writes the root client file. Module-only edits may not retrigger
+build_runner.
 ''';
 
 class BuilderGenerationResult {
@@ -29,11 +31,12 @@ class BuilderGenerationResult {
   final List<ManifestDiagnostic> diagnostics;
 }
 
-/// Same library as `generate`, written by `build_runner` into the server package.
+/// Same library as `generate`, written by `build_runner` into the server
+/// package.
 ///
 /// When `config/generator.yaml` lists modules, those packages are scanned from
-/// disk. The CLI remains the module entry point: it writes the root client
-/// file and always rescans.
+/// disk. `dart run riverpod_for_serverpod_generator generate` still writes
+/// the root client file and always rescans.
 Future<BuilderGenerationResult> runBuilderGeneration({
   required Directory serverDir,
   required String serverPackageName,

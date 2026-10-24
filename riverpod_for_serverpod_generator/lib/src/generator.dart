@@ -63,7 +63,8 @@ class RefEndpointBuilder implements Builder {
     if (result.skippedAsModulePackage) {
       log.info(
         'Skipping ${buildStep.inputId.package}: config/generator.yaml '
-        'type is module. Run generate from the root server package.',
+        'type is module. From the root *_server directory run '
+        '`dart run riverpod_for_serverpod_generator generate`.',
       );
       return;
     }

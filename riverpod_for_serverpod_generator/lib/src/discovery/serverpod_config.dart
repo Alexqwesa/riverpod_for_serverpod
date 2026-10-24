@@ -79,11 +79,13 @@ ServerpodGeneratorConfig loadServerpodGeneratorConfig(File file) {
 
 const generatePreferredWhenModulesMessage = '''
 This project lists Serverpod modules in config/generator.yaml.
-build_runner scans those modules into lib/src/generated/ref_endpoints.dart.
-Prefer: dart run riverpod_for_serverpod_generator generate
-to write the root client file directly. copy_ref_endpoints still only
-copies this server package's build_runner output. Module-only edits may
-not retrigger build_runner; generate always rescans.
+From this root *_server directory, prefer:
+  dart run riverpod_for_serverpod_generator generate
+That writes lib/ref_endpoints.dart in the root client (not
+`serverpod generate`). build_runner scans modules into this package's
+lib/src/generated/ref_endpoints.dart; copy_ref_endpoints only copies
+that server file. Module-only edits may not retrigger build_runner;
+this generate command always rescans.
 ''';
 
 /// Hint when [copy_ref_endpoints] is run on a project that lists modules.

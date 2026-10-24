@@ -28,6 +28,8 @@ void main() {
     expect(code, 0);
     expect(stdout.toString(), contains('--check'));
     expect(stdout.toString(), contains('lib/ref_endpoints.dart'));
+    expect(stdout.toString(), contains('generate'));
+    expect(stdout.toString(), contains('*_server'));
   });
 
   test('single-package project writes RefUserEndpoint calling client.user',

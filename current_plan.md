@@ -17,7 +17,7 @@ Shipped in v3.0.0 / unreleased tree:
 - `@KeepAliveFor` (preferred) with deprecated `@CacheTtl` alias
 - First multi-package generator milestone:
   - reusable endpoint scanner and ownership metadata
-  - `dart run riverpod_for_serverpod_generator generate` (`--check`, `--verbose`, `--output`)
+  - `dart run riverpod_for_serverpod_generator generate` (`--check`, `--verbose`, `--output`; run from the root `*_server` directory)
   - path modules via `config/generator.yaml` + `.dart_tool/package_config.json`
   - `client.<endpoint>()` vs `client.modules.<nickname>.<endpoint>()`
   - `RefUserEndpoint` vs `RefIdentityUserEndpoint`
@@ -48,10 +48,10 @@ Shipped in v3.0.0 / unreleased tree:
   expired index and records `staleCacheWarningProvider`. Fresh revalidation
   is ignored. Successful refresh clears that source.
 
-`copy_ref_endpoints` is still required if you use `build_runner`. `generate`
-writes the root client file directly. Root `build_runner` now scans modules
-listed in `config/generator.yaml` into the server file; `generate` remains
-the module entry point.
+`copy_ref_endpoints` is still required if you use `build_runner`. The
+`generate` Dart CLI (from the root `*_server` directory) writes the
+root client file directly. Root `build_runner` now scans modules listed
+in `config/generator.yaml` into the server file.
 
 Client cache is a working **read-through / SWR cache**, not a security boundary.
 `@CachedQuery.dataKind` only selects a provider. Defaults are in-memory.
@@ -335,14 +335,14 @@ Do not start these until A1–A3 and B1–B2 are stable:
 - Multi-device cache sync / conflict resolution
 - HMAC integrity on cache records
 - Deleting `copy_ref_endpoints`
-- Making `build_runner` scan modules (CLI remains the module entry point) — **C2 done**
+- Making `build_runner` scan modules (`generate` CLI still writes the client) — **C2 done**
 - Long-form sample apps (admin roles, offline fallback walkthroughs) — **C1 `example/offline_admin` done**
 
 ### Milestone C2 — `build_runner` scans modules (done)
 
 **Goal:** `dart run build_runner build` on a root server that lists modules
-emits the same aggregated library `generate` does. The CLI stays the module
-entry point.
+emits the same aggregated library `generate` does. That Dart CLI still
+writes the root client file.
 
 **Do:**
 
