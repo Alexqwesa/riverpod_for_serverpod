@@ -1,0 +1,6 @@
+class: AuthTicket
+
+fields:
+  userId: String
+  role: String
+  token: String

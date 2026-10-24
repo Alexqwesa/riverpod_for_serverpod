@@ -1,0 +1,7 @@
+class: PayrollRow
+
+fields:
+  id: String
+  staffId: String
+  label: String
+  amountCents: int

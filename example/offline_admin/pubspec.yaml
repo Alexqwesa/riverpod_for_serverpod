@@ -1,0 +1,16 @@
+name: _
+publish_to: none
+
+environment:
+  sdk: ^3.10.1
+
+workspace:
+  - offline_admin_client
+  - offline_admin_server
+  - offline_admin_flutter
+
+dependency_overrides:
+  riverpod_for_serverpod_runtime:
+    path: ../../riverpod_for_serverpod_runtime
+  riverpod_for_serverpod_hive_storage:
+    path: ../../riverpod_for_serverpod_hive_storage

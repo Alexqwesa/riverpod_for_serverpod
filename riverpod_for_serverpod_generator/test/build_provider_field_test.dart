@@ -197,7 +197,7 @@ void main() {
       expect(src, contains('staleCacheWarningProvider'));
       expect(src, contains('recordStaleServing'));
       expect(src, contains('clearStaleServing'));
-      expect(src, contains('finishStaleRefresh'));
+      expect(src, contains("finishStaleRefresh(\n            r'RefAdminEndpoint.listRoles',"));
       expect(src, contains('if (staleCount > 0)'));
     });
 

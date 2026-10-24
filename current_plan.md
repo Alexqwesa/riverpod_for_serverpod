@@ -334,7 +334,43 @@ Do not start these until A1–A3 and B1–B2 are stable:
 - HMAC integrity on cache records
 - Deleting `copy_ref_endpoints`
 - Making `build_runner` scan modules (CLI remains the module entry point)
-- Long-form sample apps (admin roles, offline fallback walkthroughs)
+- Long-form sample apps (admin roles, offline fallback walkthroughs) — **C1 `example/offline_admin` done**
+
+### Milestone C1 — `offline_admin` sample (done)
+
+**Goal:** one Mini app that *shows* the cache contract, not another picker.
+
+Walkthrough the UI is built to teach:
+
+```text
+1. Signed out     → shared department catalog still loads
+2. Sign in staff  → user-private tasks (`reportStale`, short TTL)
+3. Simulate offline → complete-task queues retry; stale banner after TTL
+4. Sign in admin  → staff roles + encrypted payroll
+5. Login ticket   → token is returned, never @CachedQuery
+```
+
+**Do:**
+
+- Serverpod Mini trio: `example/offline_admin/{server,client,flutter}`
+- In-memory repo, fake users `staff` / `admin` (not Serverpod Auth)
+- `CacheDataKind.shared` / `userPrivate` / `encrypted`
+- `GeneratedCacheSession` + demo AES key (not the login token)
+- Airplane-mode switch (point client at an unreachable host)
+- Tests: repository + Flutter walkthrough chrome (session, offline toggle, banners)
+
+**Do not:**
+
+- PostgreSQL / real Serverpod Auth
+- Field-level patches, HMAC, multi-device sync
+- Duplicate selector_demo pickers
+
+**Accept when:**
+
+- README lists the five walkthrough steps
+- Logout leaves departments; staff tasks are gone
+- Admin-only payroll/role mutations reject `staff`
+- `login` is uncached (no CachedQuery on AuthEndpoint)
 
 ---
 

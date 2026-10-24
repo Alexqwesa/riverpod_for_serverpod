@@ -1,0 +1,11 @@
+admin:
+  - listStaff:
+  - listPayroll:
+  - setStaffRole:
+auth:
+  - login:
+catalog:
+  - listDepartments:
+staff:
+  - listMyTasks:
+  - completeTask:

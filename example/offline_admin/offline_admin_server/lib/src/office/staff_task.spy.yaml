@@ -1,0 +1,7 @@
+class: StaffTask
+
+fields:
+  id: String
+  userId: String
+  title: String
+  done: bool

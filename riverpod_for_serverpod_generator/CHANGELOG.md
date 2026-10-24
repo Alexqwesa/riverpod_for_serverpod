@@ -8,6 +8,7 @@
   (`missing_id_field`). Secret-like cached query names warn (`cached_secret`).
 - `@CachedQuery(reportStale: true)` emits stale-serve reporting.
   `reportStale` with `backgroundRefresh: false` warns.
+  `finishStaleRefresh` is called with a positional source key.
 - Recognize `@KeepAliveFor` on plain read endpoint methods while continuing to support the deprecated `@CacheTtl` annotation.
 - Add `dart run riverpod_for_serverpod_generator generate` for a root Serverpod project with modules. Writes one `ref_endpoints.dart` into the root client (`--check`, `--verbose`, `--output`).
 - Module endpoints use `Ref<Nickname><Endpoint>` and `client.modules.<nickname>.<endpoint>()`. Root endpoints stay `Ref<Endpoint>` / `client.<endpoint>()`.

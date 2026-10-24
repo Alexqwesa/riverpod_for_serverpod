@@ -30,7 +30,7 @@ String? buildCachedQueryNotifierSource({
   final finishStale = reportStale
       ? '''
       ref.read(staleCacheWarningProvider.notifier).finishStaleRefresh(
-            sourceKey: r'$srcKey',
+            r'$srcKey',
           );'''
       : '';
   final readListArgs = reportStale ? 'indexKey, allowStale: true' : 'indexKey';

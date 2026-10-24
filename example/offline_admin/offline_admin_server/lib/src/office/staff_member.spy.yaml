@@ -1,0 +1,6 @@
+class: StaffMember
+
+fields:
+  id: String
+  name: String
+  role: String

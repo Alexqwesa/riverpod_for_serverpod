@@ -1,0 +1,5 @@
+class: Department
+
+fields:
+  id: String
+  name: String

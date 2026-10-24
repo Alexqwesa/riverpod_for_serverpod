@@ -386,6 +386,9 @@ That helper persists mutation retries on the encrypted KV while signed in.
 per-user namespaces, drop the retry queue, keep the shared catalog). Rebuild
 `ProviderScope` after each change. The selector demo uses a fake A/B/sign-out
 menu; its AES key is a fixed demo value, not the session token.
+[`example/offline_admin`](example/offline_admin) is the long-form walkthrough
+of shared / user-private / encrypted stores, admin roles, offline retry, and
+uncached login.
 
 When calling the Serverpod client directly instead of a generated mutation
 command, call the generated invalidation hook after success. The hook includes
@@ -395,6 +398,11 @@ the entries from `MutationCommand.invalidate`:
 await client.admin.updateUsersRole(userIds, roleName);
 RefAdminEndpoint.invalidateAfterUpdateUsersRole(ref.read, ref.invalidate);
 ```
+
+## Examples
+
+- [`example/selector_demo`](example/selector_demo) — Mini picker demo (shared catalog, fake A/B session).
+- [`example/offline_admin`](example/offline_admin) — admin roles, offline fallback, and the three cache kinds.
 
 ## Packages
 
