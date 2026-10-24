@@ -88,7 +88,7 @@ Future<List<UserSummary>> listUsers(Session session) async => [];
       expect(meta, isNotNull);
       expect(meta!.entity, 'UserSummary');
       expect(meta.idField, 'id');
-      expect(meta.maxItems, 1000);
+      expect(meta.maxItems, isNull);
       expect(meta.ttl, 'Duration(minutes: 3)');
       expect(meta.dataKind, 'CacheDataKind.shared');
       expect(meta.byIdMethod, isNull);

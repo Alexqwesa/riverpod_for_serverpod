@@ -183,8 +183,16 @@ class CachedQuery {
   /// Defaults to `'id'`.
   final String idField;
 
-  /// Soft cap on how many distinct entities this cache tracks before eviction.
-  final int maxItems;
+  /// Optional LRU cap on distinct entity rows for this type.
+  ///
+  /// `null` (the default) means unlimited. A number skips storing a
+  /// longer list (`CacheWriteResult.skippedTooLarge`) and drops that
+  /// query's old index. The caller still receives the full server response.
+  ///
+  /// Unlimited is dangerous: every query and family instance keeps writing
+  /// rows, TTL expires indexes but not entity JSON, and `pendingSync` rows
+  /// are never evicted. Hive or memory can grow without bound.
+  final int? maxItems;
 
   /// Duration for entity-index TTL and generated `ref.cacheFor` after a
   /// successful fetch. Prefer this over a separate [@KeepAliveFor] on the same
@@ -231,7 +239,7 @@ class CachedQuery {
   const CachedQuery({
     required this.entity,
     this.idField = 'id',
-    this.maxItems = 1000,
+    this.maxItems,
     this.ttl = const Duration(minutes: 3),
     this.dataKind = CacheDataKind.shared,
     this.byIdMethod,

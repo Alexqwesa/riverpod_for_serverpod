@@ -21,6 +21,12 @@ catalog), `userPrivate` (plaintext, `user/$id`, cleared on logout), or
 `encrypted` (Hive AES + `user/$id`). `userPrivate` is not encryption. Do not
 cache tokens, passwords, TOTP, session cookies, or recovery codes.
 
+`maxItems` defaults to unlimited (`null`). A number is an LRU cap. A longer
+server list is not stored (`CacheWriteResult.skippedTooLarge`) and that
+query's old index is dropped; the caller still gets the full response.
+Unlimited is dangerous: rows accumulate across queries, TTL does not delete
+entity JSON, and `pendingSync` rows are never evicted.
+
 `idField` defaults to `id` and must be a field on the protocol model.
 `reportStale` defaults to false. It is the stale **serve + report** switch,
 not a report-only flag: generated SWR then calls `readList(..., allowStale:
@@ -31,7 +37,7 @@ Queries without the flag never serve an expired index.
 @CachedQuery(
   entity: UserSummary,
   idField: 'id',
-  maxItems: 1000,
+  maxItems: 250,
   ttl: Duration(minutes: 3),
   dataKind: CacheDataKind.encrypted,
   byIdMethod: 'getUserSummaryById',

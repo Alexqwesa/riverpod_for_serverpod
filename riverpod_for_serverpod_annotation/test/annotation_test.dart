@@ -20,7 +20,7 @@ void main() {
 
       expect(annotation.entity, UserSummary);
       expect(annotation.idField, 'id');
-      expect(annotation.maxItems, 1000);
+      expect(annotation.maxItems, isNull);
       expect(annotation.ttl, const Duration(minutes: 3));
       expect(annotation.dataKind, CacheDataKind.shared);
       expect(annotation.byIdMethod, isNull);

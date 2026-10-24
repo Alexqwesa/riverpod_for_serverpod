@@ -28,7 +28,7 @@ const generatedEndpointManifest = EndpointManifest(
           cachedQuery: CachedQueryInfo(
             entity: "StaffMember",
             idField: "id",
-            maxItems: 1000,
+            maxItems: null,
             ttl: Duration(minutes: 3),
             dataKind: CacheDataKind.userPrivate,
             byIdMethod: null,
@@ -56,7 +56,7 @@ const generatedEndpointManifest = EndpointManifest(
           cachedQuery: CachedQueryInfo(
             entity: "PayrollRow",
             idField: "id",
-            maxItems: 1000,
+            maxItems: null,
             ttl: Duration(minutes: 3),
             dataKind: CacheDataKind.encrypted,
             byIdMethod: null,
@@ -130,7 +130,7 @@ const generatedEndpointManifest = EndpointManifest(
           cachedQuery: CachedQueryInfo(
             entity: "Department",
             idField: "id",
-            maxItems: 1000,
+            maxItems: null,
             ttl: Duration(minutes: 3),
             dataKind: CacheDataKind.shared,
             byIdMethod: null,
@@ -163,7 +163,7 @@ const generatedEndpointManifest = EndpointManifest(
           cachedQuery: CachedQueryInfo(
             entity: "StaffTask",
             idField: "id",
-            maxItems: 1000,
+            maxItems: null,
             ttl: Duration(seconds: 5),
             dataKind: CacheDataKind.userPrivate,
             byIdMethod: null,
@@ -272,7 +272,7 @@ final class _RefAdminEndpoint_ListStaffCachedReadNotifier
       idOf: (e) => e.id,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: StaffMember.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey =
         r'RefAdminEndpoint.listStaff' + ':' + jsonEncode([actorUserId]);
@@ -315,7 +315,7 @@ final class _RefAdminEndpoint_ListStaffCachedReadNotifier
       idOf: (e) => e.id,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: StaffMember.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey =
         r'RefAdminEndpoint.listStaff' + ':' + jsonEncode([actorUserId]);
@@ -355,7 +355,7 @@ final class _RefAdminEndpoint_ListPayrollCachedReadNotifier
       idOf: (e) => e.id,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: PayrollRow.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey =
         r'RefAdminEndpoint.listPayroll' + ':' + jsonEncode([actorUserId]);
@@ -400,7 +400,7 @@ final class _RefAdminEndpoint_ListPayrollCachedReadNotifier
       idOf: (e) => e.id,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: PayrollRow.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey =
         r'RefAdminEndpoint.listPayroll' + ':' + jsonEncode([actorUserId]);
@@ -436,7 +436,7 @@ final class _RefCatalogEndpoint_ListDepartmentsCachedReadNotifier
       idOf: (e) => e.id,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: Department.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey = r'RefCatalogEndpoint.listDepartments';
 
@@ -477,7 +477,7 @@ final class _RefCatalogEndpoint_ListDepartmentsCachedReadNotifier
       idOf: (e) => e.id,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: Department.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey = r'RefCatalogEndpoint.listDepartments';
 
@@ -515,7 +515,7 @@ final class _RefStaffEndpoint_ListMyTasksCachedReadNotifier
       idOf: (e) => e.id,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: StaffTask.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey =
         r'RefStaffEndpoint.listMyTasks' + ':' + jsonEncode([userId]);
@@ -563,7 +563,7 @@ final class _RefStaffEndpoint_ListMyTasksCachedReadNotifier
       idOf: (e) => e.id,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: StaffTask.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey =
         r'RefStaffEndpoint.listMyTasks' + ':' + jsonEncode([userId]);

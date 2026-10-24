@@ -9,6 +9,7 @@
 - `reportStale` remains the stale-serve switch (`allowStale: true`), not
   report-only. Nullable cached queries write an empty index for `null`.
 - `OptimisticPolicy.patchLocalCache` is documented as pending-sync only.
+- `@CachedQuery.maxItems` defaults to unlimited (`null`).
 
 - Generated cache reads use `generatedSharedCacheStorageProvider`,
   `generatedUserPrivateCacheStorageProvider`, or

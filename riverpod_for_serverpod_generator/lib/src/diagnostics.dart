@@ -120,25 +120,28 @@ List<ManifestDiagnostic> _validateCachedQuery(
     );
   }
 
-  if (cachedQuery.maxItems < 1) {
-    diagnostics.add(
-      _diagnostic(
-        endpoint,
-        method,
-        'invalid_cache_max_items',
-        'maxItems must be at least 1.',
-        severity: ManifestDiagnosticSeverity.error,
-      ),
-    );
-  } else if (cachedQuery.maxItems < 10) {
-    diagnostics.add(
-      _diagnostic(
-        endpoint,
-        method,
-        'small_cache_max_items',
-        'maxItems is very small and may evict useful data too aggressively.',
-      ),
-    );
+  final maxItems = cachedQuery.maxItems;
+  if (maxItems != null) {
+    if (maxItems < 1) {
+      diagnostics.add(
+        _diagnostic(
+          endpoint,
+          method,
+          'invalid_cache_max_items',
+          'maxItems must be at least 1.',
+          severity: ManifestDiagnosticSeverity.error,
+        ),
+      );
+    } else if (maxItems < 10) {
+      diagnostics.add(
+        _diagnostic(
+          endpoint,
+          method,
+          'small_cache_max_items',
+          'maxItems is very small and may evict useful data too aggressively.',
+        ),
+      );
+    }
   }
 
   if (cachedQuery.cacheVersion < 1) {

@@ -6,6 +6,26 @@ typedef EntityIdReader<T> = Object? Function(T entity);
 typedef EntityJsonWriter<T> = Map<String, Object?> Function(T entity);
 typedef EntityJsonReader<T> = T Function(Map<String, Object?> json);
 
+/// Result of [GeneratedEntityCache.putList].
+///
+/// [skippedTooLarge] means the list was not stored and any previous index
+/// for that query was removed. The caller still has the full in-memory
+/// server response.
+enum CacheWriteResult {
+  stored,
+  skippedTooLarge,
+}
+
+/// Entity rows are shared by id. An updated row is visible to every index
+/// that already names that id. List **membership and order** are not
+/// recalculated: a role change or a newly created row does not add or
+/// remove ids on other indexes until those queries refetch.
+///
+/// [maxItems] is optional. `null` means unlimited. A cap skips storing a
+/// longer list ([CacheWriteResult.skippedTooLarge]) and drops that query's
+/// old index. The provider still returns the server response. Unlimited
+/// lets Hive or memory grow without bound: TTL expires indexes, not entity
+/// JSON, and [pendingSync] rows are never evicted.
 class GeneratedEntityCache<T> {
   final GeneratedCacheStorage storage;
   final String entityType;
@@ -28,8 +48,12 @@ class GeneratedEntityCache<T> {
   }) : now = now ?? DateTime.now;
 
   Future<void> putOne(T entity, {bool pendingSync = false}) async {
+    final id = idOf(entity);
+    if (id == null) {
+      throw ArgumentError.value(entity, 'entity', 'Entity id cannot be null.');
+    }
     await _writeEntity(entity, pendingSync: pendingSync);
-    await evictLeastRecentlyUsed();
+    await evictLeastRecentlyUsed(retainIds: {'$id'});
   }
 
   Future<void> _writeEntity(T entity, {bool pendingSync = false}) async {
@@ -82,23 +106,21 @@ class GeneratedEntityCache<T> {
   /// An empty [entities] list is a stored miss: [readList] returns `[]`, not
   /// `null`. Generated nullable queries use that as "known missing".
   ///
-  /// Throws [ArgumentError] when [entities] is longer than [maxItems]. A
-  /// mid-write LRU pass would otherwise leave the new index pointing at
-  /// evicted ids. Cross-list overflow can still evict older indexes after
-  /// this write.
-  Future<void> putList(
+  /// When [maxItems] is set and [entities] is longer than that cap, nothing
+  /// is written and any existing index for [indexKey] is deleted
+  /// ([CacheWriteResult.skippedTooLarge]). Eviction after a successful write
+  /// keeps [pendingSync] rows and the ids just written. If those retained
+  /// rows already fill the cap, the cache stays over [maxItems] rather than
+  /// deleting the new list.
+  Future<CacheWriteResult> putList(
     String indexKey,
     List<T> entities, {
     required Duration ttl,
   }) async {
     final limit = maxItems;
     if (limit != null && entities.length > limit) {
-      throw ArgumentError.value(
-        entities.length,
-        'entities',
-        'putList refuses a list larger than maxItems ($limit). '
-            'The index would otherwise reference evicted entities.',
-      );
+      await storage.deleteIndex(entityType, indexKey);
+      return CacheWriteResult.skippedTooLarge;
     }
 
     final ids = <String>[];
@@ -125,7 +147,8 @@ class GeneratedEntityCache<T> {
         cacheVersion: cacheVersion,
       ),
     );
-    await evictLeastRecentlyUsed();
+    await evictLeastRecentlyUsed(retainIds: ids.toSet());
+    return CacheWriteResult.stored;
   }
 
   Future<List<T>?> readList(
@@ -166,7 +189,13 @@ class GeneratedEntityCache<T> {
     return readList(indexKey, allowStale: true);
   }
 
-  Future<void> evictLeastRecentlyUsed() async {
+  /// Drops LRU rows that are not [pendingSync] and not in [retainIds].
+  ///
+  /// [pendingSync] is kept so an in-flight mutation is not discarded. A
+  /// just-written [putList] / [putOne] passes its ids as [retainIds] so a
+  /// cap already filled with pending rows cannot evict the new list.
+  /// Leftover overflow stays until pending rows clear.
+  Future<void> evictLeastRecentlyUsed({Set<String>? retainIds}) async {
     final limit = maxItems;
     if (limit == null) return;
     if (limit < 1) {
@@ -181,9 +210,10 @@ class GeneratedEntityCache<T> {
     ];
     if (currentVersionRecords.length <= limit) return;
 
+    final retain = retainIds ?? const <String>{};
     final evictable = [
       for (final record in currentVersionRecords)
-        if (!record.pendingSync) record,
+        if (!record.pendingSync && !retain.contains(record.id)) record,
     ]..sort((a, b) => a.lastAccessedAt.compareTo(b.lastAccessedAt));
 
     var overflow = currentVersionRecords.length - limit;

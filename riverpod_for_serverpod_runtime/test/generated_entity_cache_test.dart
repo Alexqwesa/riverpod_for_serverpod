@@ -44,13 +44,16 @@ void main() {
     });
 
     test('putList/readList stores entities and index', () async {
-      await cache.putList(
-          'listUsers',
-          const [
-            TestUser(id: 1, name: 'Alex'),
-            TestUser(id: 2, name: 'Sam'),
-          ],
-          ttl: const Duration(minutes: 3));
+      expect(
+        await cache.putList(
+            'listUsers',
+            const [
+              TestUser(id: 1, name: 'Alex'),
+              TestUser(id: 2, name: 'Sam'),
+            ],
+            ttl: const Duration(minutes: 3)),
+        CacheWriteResult.stored,
+      );
 
       final users = await cache.readList('listUsers');
 
@@ -233,7 +236,88 @@ void main() {
       await cache.putOne(const TestUser(id: 2, name: 'Sam'));
 
       expect(await cache.getById(1), isNotNull);
-      expect(await cache.getById(2), isNull);
+      expect(await cache.getById(2), isNotNull);
+    });
+
+    test(
+        'putList keeps new rows when pendingSync already fills maxItems',
+        () async {
+      cache = GeneratedEntityCache<TestUser>(
+        storage: storage,
+        entityType: 'TestUser',
+        cacheVersion: 1,
+        maxItems: 2,
+        idOf: (user) => user.id,
+        toJson: (user) => user.toJson(),
+        fromJson: TestUser.fromJson,
+        now: () => now,
+      );
+
+      await cache.putOne(
+        const TestUser(id: 1, name: 'Pending A'),
+        pendingSync: true,
+      );
+      await cache.putOne(
+        const TestUser(id: 2, name: 'Pending B'),
+        pendingSync: true,
+      );
+
+      await cache.putList(
+        'fresh',
+        const [
+          TestUser(id: 3, name: 'New A'),
+          TestUser(id: 4, name: 'New B'),
+        ],
+        ttl: const Duration(minutes: 3),
+      );
+
+      final users = await cache.readList('fresh');
+      expect(users, isNotNull);
+      expect(users!.map((user) => user.id), [3, 4]);
+      expect(await cache.getById(1), isNotNull);
+      expect(await cache.getById(2), isNotNull);
+    });
+
+    test('shared entity JSON updates every list; membership does not',
+        () async {
+      await cache.putList(
+        'admins',
+        const [TestUser(id: 1, name: 'Alex')],
+        ttl: const Duration(minutes: 3),
+      );
+      await cache.putList(
+        'everyone',
+        const [
+          TestUser(id: 1, name: 'Alex'),
+          TestUser(id: 2, name: 'Sam'),
+        ],
+        ttl: const Duration(minutes: 3),
+      );
+
+      await cache.putOne(const TestUser(id: 1, name: 'Alexandra'));
+      await cache.putOne(const TestUser(id: 3, name: 'Taylor'));
+
+      final admins = await cache.readList('admins');
+      final everyone = await cache.readList('everyone');
+      expect(admins!.single.name, 'Alexandra');
+      expect(everyone!.map((user) => user.name), ['Alexandra', 'Sam']);
+      expect(everyone.map((user) => user.id), [1, 2]);
+    });
+
+    test('unlimited default caches a list longer than the old 1000 cap',
+        () async {
+      final users = [
+        for (var id = 1; id <= 1001; id++) TestUser(id: id, name: 'U$id'),
+      ];
+      await cache.putList(
+        'all',
+        users,
+        ttl: const Duration(minutes: 3),
+      );
+
+      final read = await cache.readList('all');
+      expect(read, isNotNull);
+      expect(read, hasLength(1001));
     });
 
     test('throws when maxItems is invalid during eviction', () async {
@@ -291,7 +375,8 @@ void main() {
       expect(users!.map((user) => user.id), [1, 2]);
     });
 
-    test('putList larger than maxItems throws', () async {
+    test('putList larger than maxItems skips write and drops the old index',
+        () async {
       cache = GeneratedEntityCache<TestUser>(
         storage: storage,
         entityType: 'TestUser',
@@ -303,19 +388,29 @@ void main() {
         now: () => now,
       );
 
-      expect(
-        () => cache.putList(
-          'tooBig',
-          const [
-            TestUser(id: 1, name: 'A'),
-            TestUser(id: 2, name: 'B'),
-            TestUser(id: 3, name: 'C'),
-          ],
-          ttl: const Duration(minutes: 3),
-        ),
-        throwsArgumentError,
+      await cache.putList(
+        'page',
+        const [
+          TestUser(id: 1, name: 'A'),
+          TestUser(id: 2, name: 'B'),
+        ],
+        ttl: const Duration(minutes: 3),
       );
-      expect(await cache.readList('tooBig'), isNull);
+
+      final write = await cache.putList(
+        'page',
+        const [
+          TestUser(id: 1, name: 'A'),
+          TestUser(id: 2, name: 'B'),
+          TestUser(id: 3, name: 'C'),
+        ],
+        ttl: const Duration(minutes: 3),
+      );
+
+      expect(write, CacheWriteResult.skippedTooLarge);
+      expect(await cache.readList('page'), isNull);
+      expect(await cache.getById(1), isNotNull);
+      expect(await cache.getById(3), isNull);
     });
 
     test('throws when entity id is null', () async {

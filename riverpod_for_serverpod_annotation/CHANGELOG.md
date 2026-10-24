@@ -5,6 +5,8 @@
 - Added `@CachedQuery.reportStale` (default false) for the opt-in stale-sync warning.
   The flag also serves expired cache (`allowStale: true`); it is not report-only.
 - Documented that `OptimisticPolicy.patchLocalCache` only sets `pendingSync`.
+- `@CachedQuery.maxItems` defaults to unlimited (`null`). A set cap skips
+  storing a longer list; the caller still gets the server response.
 
 ## 3.0.0
 

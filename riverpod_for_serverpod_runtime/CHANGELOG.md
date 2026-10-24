@@ -7,8 +7,10 @@
 - `schedule` of an existing id keeps attempt count and backoff.
 - `clearRefreshFailure(sourceKey)` clears one query; generated success
   paths no longer call global `clearRefreshFailures()`.
-- `putList` evicts after the index write and refuses lists larger than
-  `maxItems`. An empty list is a stored miss.
+- `putList` evicts after the index write. Default `maxItems` is unlimited.
+  A set cap skips an oversized list (`CacheWriteResult.skippedTooLarge`)
+  and drops that query's old index. Eviction keeps `pendingSync` and the
+  ids just written. An empty list is a stored miss.
 - Removed `generatedCacheStorageProvider`. Cache storage is
   `generatedSharedCacheStorageProvider`,
   `generatedUserPrivateCacheStorageProvider`, and

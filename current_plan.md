@@ -334,7 +334,11 @@ Fixed and tested:
 - Family stale/refresh keys use the cache index key
 - Per-source `clearRefreshFailure` (global `clearRefreshFailures` remains)
 - Nullable queries cache an empty index as known-missing
-- `putList` evicts after the index write; lists larger than `maxItems` throw
+- `putList` evicts after the index write. Default `maxItems` is unlimited.
+  A set cap skips an oversized list (`skippedTooLarge`) and drops that
+  query's old index; the provider still returns the server response.
+- Eviction keeps `pendingSync` and the ids just written so a full pending
+  cap cannot drop a new legal list.
 - Replay-after-restart that re-enters `schedule` keeps queue ownership,
   attempt count, and backoff
 
@@ -358,9 +362,43 @@ Do not start these until A1–A3 and B1–B2 are stable:
 - Field-level optimistic patches beyond `pendingSync` / merge refetch
 - Multi-device cache sync / conflict resolution
 - HMAC integrity on cache records
+- Cache managing (size, eviction vs pending vs indexes, list membership)
 - Deleting `copy_ref_endpoints`
 - Making `build_runner` scan modules (`generate` CLI still writes the client) — **C2 done**
 - Long-form sample apps (admin roles, offline fallback walkthroughs) — **C1 `example/offline_admin` done**
+
+### Cache managing (todo)
+
+**Goal:** size and list membership are explicit policies, not side effects.
+
+**Why the default is unlimited:** a `maxItems` cap used to turn a
+successful 1001-row RPC into a thrown `putList` and a provider error. A
+set cap now skips the write (`skippedTooLarge`) and drops that query's
+index; the caller still gets the server list. Unlimited is still
+dangerous: every query and family instance keeps writing rows, TTL expires
+indexes but not entity JSON, and `pendingSync` is never evicted. Hive or
+memory can grow without bound.
+
+**Today:**
+
+- Entity JSON is shared by id. All lists that already name that id see the
+  new fields. Membership and order do not change until that list refetches.
+- Eviction skips `pendingSync` and the ids of the write that triggered it.
+  If pending already fills the cap, the cache stays over `maxItems`.
+
+**Do later:**
+
+- Size policy: optional cap, disk/memory budget, what to evict when pending
+  occupies the cap, orphan index cleanup after LRU
+- Recalculate list membership and order when a shared entity changes
+  (filter/sort), instead of waiting for a full refetch
+- Metrics or a UI hint when the store is growing
+
+**Do not:**
+
+- Bring back a silent 1000 default that errors on 1001-row responses
+- Throw from `putList` when a list is larger than `maxItems`
+- Evict a just-written legal list to make room for pending rows
 
 ### Milestone C2 — `build_runner` scans modules (done)
 

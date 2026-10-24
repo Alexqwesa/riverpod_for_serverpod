@@ -31,10 +31,23 @@ Current primitives:
 - `refreshWarningProvider` / `RefreshWarningNotifier` for aggregated failed
   cached-query refresh attempts and queued mutation retry warnings.
 
-`GeneratedEntityCache<T>` supports optional `maxItems` LRU eviction. Pending-sync
-records are not evicted automatically. List reads return only fresh indexes by
-default, and can opt into stale reads with `allowStale: true` or
-`readStaleList()` for offline fallback after a refresh fails.
+`GeneratedEntityCache<T>` supports optional `maxItems` LRU eviction. The
+default is unlimited. A cap skips storing a longer list
+(`CacheWriteResult.skippedTooLarge`) and drops that query's old index; the
+caller still receives the server response. Unlimited is dangerous: every query
+writes more rows, TTL expires indexes but not entity JSON, and pending-sync
+rows are never evicted, so Hive or memory can grow without bound.
+
+Entity rows are shared by id. Updating a row is visible to every list that
+already names that id. List membership and order are not recalculated until
+that query refetches.
+
+Pending-sync records are not evicted. A just-written `putList` / `putOne`
+keeps its own ids in that eviction pass, so a cap already filled with
+pending rows cannot drop the new list (the cache may stay over the cap).
+List reads return only fresh indexes by default, and can opt into stale
+reads with `allowStale: true` or `readStaleList()` for offline fallback
+after a refresh fails.
 
 Cache records expose `toJson`/`fromJson` so persistent storage adapters can store
 records as JSON strings. Timestamps are encoded as ISO-8601 strings and TTL is
@@ -86,10 +99,11 @@ no registered replay stay on disk as `unreplayable` until
 `discardUnreplayable()` or `clear()`. A second `schedule` of the same id
 keeps attempt count and backoff (queue ownership).
 
-`GeneratedEntityCache.putList` writes the index before LRU eviction. A list
-longer than `maxItems` throws. An empty list is a stored miss (`[]`); a
-missing index is uncached (`null`). Nullable generated queries use the empty
-index for a known-null result.
+`GeneratedEntityCache.putList` writes the index before LRU eviction. When
+`maxItems` is set, a longer list returns `skippedTooLarge` and deletes that
+index. An empty list is a stored miss (`[]`); a missing index is uncached
+(`null`). Nullable generated queries use the empty index for a known-null
+result.
 
 `OptimisticPolicy.patchLocalCache` only sets `pendingSync` on the previous
 row. It does not patch entity fields.

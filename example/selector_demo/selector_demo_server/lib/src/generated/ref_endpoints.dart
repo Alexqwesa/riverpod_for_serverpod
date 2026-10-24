@@ -22,7 +22,7 @@ const generatedEndpointManifest = EndpointManifest(
           cachedQuery: CachedQueryInfo(
             entity: "ParentSummary",
             idField: "id",
-            maxItems: 1000,
+            maxItems: null,
             ttl: Duration(minutes: 3),
             dataKind: CacheDataKind.shared,
             byIdMethod: null,
@@ -50,7 +50,7 @@ const generatedEndpointManifest = EndpointManifest(
           cachedQuery: CachedQueryInfo(
             entity: "ChildRow",
             idField: "id",
-            maxItems: 1000,
+            maxItems: null,
             ttl: Duration(minutes: 3),
             dataKind: CacheDataKind.shared,
             byIdMethod: null,
@@ -78,7 +78,7 @@ const generatedEndpointManifest = EndpointManifest(
           cachedQuery: CachedQueryInfo(
             entity: "SelectionSnapshot",
             idField: "parentId",
-            maxItems: 1000,
+            maxItems: null,
             ttl: Duration(minutes: 3),
             dataKind: CacheDataKind.shared,
             byIdMethod: null,
@@ -189,7 +189,7 @@ final class _RefSelectorEndpoint_ListParentsCachedReadNotifier
       idOf: (e) => e.id,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: ParentSummary.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey = r'RefSelectorEndpoint.listParents';
 
@@ -230,7 +230,7 @@ final class _RefSelectorEndpoint_ListParentsCachedReadNotifier
       idOf: (e) => e.id,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: ParentSummary.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey = r'RefSelectorEndpoint.listParents';
 
@@ -267,7 +267,7 @@ final class _RefSelectorEndpoint_ListChildrenCachedReadNotifier
       idOf: (e) => e.id,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: ChildRow.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey =
         r'RefSelectorEndpoint.listChildren' + ':' + jsonEncode([parentId]);
@@ -311,7 +311,7 @@ final class _RefSelectorEndpoint_ListChildrenCachedReadNotifier
       idOf: (e) => e.id,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: ChildRow.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey =
         r'RefSelectorEndpoint.listChildren' + ':' + jsonEncode([parentId]);
@@ -351,7 +351,7 @@ final class _RefSelectorEndpoint_GetSelectionCachedReadNotifier
       idOf: (e) => e.parentId,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: SelectionSnapshot.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey =
         r'RefSelectorEndpoint.getSelection' + ':' + jsonEncode([parentId]);
@@ -395,7 +395,7 @@ final class _RefSelectorEndpoint_GetSelectionCachedReadNotifier
       idOf: (e) => e.parentId,
       toJson: (e) => Map<String, Object?>.from(e.toJson()),
       fromJson: SelectionSnapshot.fromJson,
-      maxItems: 1000,
+      maxItems: null,
     );
     final indexKey =
         r'RefSelectorEndpoint.getSelection' + ':' + jsonEncode([parentId]);

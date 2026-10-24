@@ -130,7 +130,7 @@ class ParamInfo {
 class CachedQueryInfo {
   final String entity;
   final String idField;
-  final int maxItems;
+  final int? maxItems;
   final Duration ttl;
   final CacheDataKind dataKind;
   final String? byIdMethod;
@@ -142,7 +142,7 @@ class CachedQueryInfo {
   const CachedQueryInfo({
     required this.entity,
     this.idField = 'id',
-    this.maxItems = 1000,
+    this.maxItems,
     this.ttl = const Duration(minutes: 3),
     this.dataKind = CacheDataKind.shared,
     this.byIdMethod,

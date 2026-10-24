@@ -7,7 +7,7 @@ class EntityCacheTemplate {
   final String entityTypeKey;
   final String idField;
   final int cacheVersion;
-  final int maxItems;
+  final int? maxItems;
   final String dataKind;
   final String? byIdMethod;
 
@@ -21,7 +21,7 @@ class EntityCacheTemplate {
     required this.entityTypeKey,
     required this.idField,
     required this.cacheVersion,
-    required this.maxItems,
+    this.maxItems,
     this.dataKind = 'CacheDataKind.shared',
     this.byIdMethod,
     this.mergePolicy = 'CacheMergePolicy.replaceEntity',
@@ -62,7 +62,7 @@ class SwrNotifierHostParams {
 class CachedQueryMeta {
   final String entity;
   final String idField;
-  final int maxItems;
+  final int? maxItems;
   final String ttl;
   final String dataKind;
   final String? byIdMethod;
@@ -74,7 +74,7 @@ class CachedQueryMeta {
   const CachedQueryMeta({
     required this.entity,
     this.idField = 'id',
-    this.maxItems = 1000,
+    this.maxItems,
     this.ttl = 'Duration(minutes: 3)',
     this.dataKind = 'CacheDataKind.shared',
     this.byIdMethod,

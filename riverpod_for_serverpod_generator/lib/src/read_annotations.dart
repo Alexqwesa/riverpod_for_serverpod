@@ -54,7 +54,7 @@ CachedQueryMeta? extractCachedQueryMeta(AnnotatedNode node) {
   return CachedQueryMeta(
     entity: entity,
     idField: _stringArg(args, 'idField') ?? 'id',
-    maxItems: _intArg(args, 'maxItems') ?? 1000,
+    maxItems: _intArg(args, 'maxItems'),
     ttl: _sourceArg(args, 'ttl') ?? 'Duration(minutes: 3)',
     dataKind: args.containsKey('secure')
         ? 'INVALID_secure_argument'
