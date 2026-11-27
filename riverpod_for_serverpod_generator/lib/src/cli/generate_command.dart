@@ -100,14 +100,7 @@ Future<GenerateResult> generateRiverpodEndpoints(
     );
   }
 
-  final serverPubspecYaml = await File(
-    p.join(project.serverRoot.path, 'pubspec.yaml'),
-  ).readAsString();
-  final compiled = await compileRefEndpointsLibrary(
-    collected: collected,
-    serverDir: project.serverRoot,
-    serverPubspecYaml: serverPubspecYaml,
-  );
+  final compiled = await compileRefEndpointsLibrary(collected: collected);
   final warnings = StringBuffer();
   for (final diagnostic in compiled.diagnostics) {
     if (diagnostic.severity == ManifestDiagnosticSeverity.error) {

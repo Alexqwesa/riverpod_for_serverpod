@@ -41,14 +41,14 @@ void main() {
       expect(
         code,
         contains(
-          'final retrySnapshot = read(mutationRetryQueueProvider).schedule',
+          'final retrySnapshot = container.read(mutationRetryQueueProvider).schedule',
         ),
       );
       expect(code, contains('recordQueuedMutation'));
       expect(
           code,
           contains(
-              'queuedMutationCount: read(mutationRetryQueueProvider).length'));
+              'queuedMutationCount: container.read(mutationRetryQueueProvider).length'));
       expect(code, contains('MutationRetryPersistedPayload'));
       expect(code, contains('persistPayload:'));
       expect(code, contains("'project:AdminEndpoint.updateUserRole'"));
@@ -57,12 +57,12 @@ void main() {
       expect(code, contains('invalidateAfterUpdateUserRole'));
       expect(
         code,
-        contains('Reader read, ProviderInvalidator invalidate'),
+        contains('MutationTarget target'),
       );
       expect(
         code,
         contains(
-          'RefAdminEndpoint.invalidateAfterUpdateUserRole(read, invalidate)',
+          'RefAdminEndpoint.invalidateAfterUpdateUserRole(container)',
         ),
       );
       expect(code, contains("'project:AdminEndpoint.updateUserRole.\$userId'"));
@@ -369,7 +369,7 @@ void main() {
       expect(
         code,
         contains(
-          'RefEventEndpoint.invalidateAfterUpdateEvent(read, invalidate, eventId);',
+          'RefEventEndpoint.invalidateAfterUpdateEvent(container, eventId);',
         ),
       );
     });
@@ -407,7 +407,7 @@ void main() {
       expect(
         code,
         contains(
-          'await RefAdminEndpointCommands.updateUserRole(ref.read, ref.invalidate, userId, roleName);',
+          'await RefAdminEndpointCommands.updateUserRole(ref, userId, roleName);',
         ),
       );
     });

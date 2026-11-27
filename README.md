@@ -37,24 +37,8 @@ This line targets Riverpod `3.x` (`flutter_riverpod` / `riverpod` `^3.0.0`).
 These packages are `4.0.0`: `@CachedQuery.secure` and
 `generatedCacheStorageProvider` were removed.
 
-For Riverpod `2.6.x`, use the `2.6.x` package line/branch.
-
-See [Riverpod 2 and 3 compatibility](riverpod_2_and_3_compatibility.md) for
-generated `Ref.cacheFor` behavior and Riverpod 3 automatic retry handling.
-
-### Version Detection
-
-Codegen chooses Riverpod 2 vs 3 output by reading sibling package pubspecs
-(from the server package directory):
-
-1. `*_flutter` — `flutter_riverpod` / `riverpod`
-2. `*_client` — `riverpod`
-3. server pubspec (fallback)
-
-If none declare a Riverpod constraint, the generator assumes Riverpod 3.
-
-You do **not** need `riverpod` on the server package for version detection when
-the Flutter or client package already declares it.
+See [Riverpod 3 code generation](riverpod_2_and_3_compatibility.md) for
+generated `Ref.cacheFor` behavior and automatic retry handling.
 
 ## You Write
 
@@ -133,28 +117,25 @@ abstract class RefAdminEndpoint {
     retry: _noProviderRetry,
   );
 
-  static void updateAll(Reader read) {
-    read(refUpdateAll.notifier).updateAll();
+  static void updateAll(MutationTarget target) {
+    target.container.read(refUpdateAll.notifier).updateAll();
   }
 
-  static void invalidateAfterUpdateUsersRole(
-    Reader read,
-    ProviderInvalidator invalidate,
-  ) {
-    RefAdminEndpoint.updateAll(read);
-    RefUserEndpoint.updateAll(read);
+  static void invalidateAfterUpdateUsersRole(MutationTarget target) {
+    RefAdminEndpoint.updateAll(target);
+    RefUserEndpoint.updateAll(target);
   }
 }
 
 abstract final class RefAdminEndpointCommands {
   static Future<void> updateUsersRole(
-    Reader read,
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     List<int> userIds,
     String roleName,
   ) async {
-    await read(clientProvider).admin.updateUsersRole(userIds, roleName);
-    RefAdminEndpoint.invalidateAfterUpdateUsersRole(read, invalidate);
+    final container = target.container;
+    await container.read(clientProvider).admin.updateUsersRole(userIds, roleName);
+    RefAdminEndpoint.invalidateAfterUpdateUsersRole(container);
   }
 }
 
@@ -174,8 +155,7 @@ final class AdminMutationController extends AsyncNotifier<void> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await RefAdminEndpointCommands.updateUsersRole(
-        ref.read,
-        ref.invalidate,
+        ref,
         userIds,
         roleName,
       );
@@ -185,7 +165,7 @@ final class AdminMutationController extends AsyncNotifier<void> {
 ```
 
 The full generated file also includes shared client/provider plumbing,
-compatibility helpers, diagnostics metadata, and retry/warning integration.
+diagnostics metadata, and retry/warning integration.
 
 </details>
 
@@ -327,6 +307,9 @@ final container = ProviderContainer(
 );
 ```
 
+Mutation commands and invalidation helpers take one `MutationTarget`.
+Pass your `WidgetRef`, `Ref`, or `ProviderContainer` directly.
+
 Watch generated providers:
 
 ```dart
@@ -337,8 +320,7 @@ final roles = ref.watch(RefAdminEndpoint.listRoles);
 
 ```dart
 await RefAdminEndpointCommands.updateUserRole(
-  ref.read,
-  ref.invalidate,
+  ref,
   userId,
   roleName,
 );
@@ -416,7 +398,7 @@ the entries from `MutationCommand.invalidate`:
 
 ```dart
 await client.admin.updateUsersRole(userIds, roleName);
-RefAdminEndpoint.invalidateAfterUpdateUsersRole(ref.read, ref.invalidate);
+RefAdminEndpoint.invalidateAfterUpdateUsersRole(ref);
 ```
 
 ## Examples
@@ -428,7 +410,7 @@ RefAdminEndpoint.invalidateAfterUpdateUsersRole(ref.read, ref.invalidate);
 
 See package-level documentation:
 
-- [Riverpod 2 and 3 compatibility](riverpod_2_and_3_compatibility.md)
+- [Riverpod 3 code generation](riverpod_2_and_3_compatibility.md)
 - [`riverpod_for_serverpod_annotation`](riverpod_for_serverpod_annotation/README.md)
 - [`riverpod_for_serverpod_runtime`](riverpod_for_serverpod_runtime/README.md)
 - [`riverpod_for_serverpod_hive_storage`](riverpod_for_serverpod_hive_storage/README.md)

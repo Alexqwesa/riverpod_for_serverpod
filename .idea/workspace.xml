@@ -4,20 +4,41 @@
     <option name="autoReloadType" value="NONE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="eeea534f-94a0-4223-a3fb-d20831381ce9" name="Changes" comment="docs: remove old">
-      <change beforePath="$PROJECT_DIR$/.idea/caches/deviceStreaming.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/caches/deviceStreaming.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/libraries/Dart_Packages.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/libraries/Dart_Packages.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/riverpod_for_serverpod.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/riverpod_for_serverpod.iml" afterDir="false" />
+    <list default="true" id="eeea534f-94a0-4223-a3fb-d20831381ce9" name="Changes" comment="update sdk: ^3.11.0">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/example/offline_admin/offline_admin_client/lib/ref_endpoints.dart" beforeDir="false" afterPath="$PROJECT_DIR$/example/offline_admin/offline_admin_client/lib/ref_endpoints.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/example/offline_admin/offline_admin_server/lib/src/generated/ref_endpoints.dart" beforeDir="false" afterPath="$PROJECT_DIR$/example/offline_admin/offline_admin_server/lib/src/generated/ref_endpoints.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_client/lib/ref_endpoints.dart" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_client/lib/ref_endpoints.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/example/selector_demo/selector_demo_server/lib/src/generated/ref_endpoints.dart" beforeDir="false" afterPath="$PROJECT_DIR$/example/selector_demo/selector_demo_server/lib/src/generated/ref_endpoints.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_2_and_3_compatibility.md" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_2_and_3_compatibility.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_annotation/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_annotation/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/CHANGELOG.md" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/CHANGELOG.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/bin/riverpod_for_serverpod_generator.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/bin/riverpod_for_serverpod_generator.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/analyzer/endpoint_scanner.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/analyzer/endpoint_scanner.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/analyzer/parameter_parser.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/analyzer/parameter_parser.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/ast_helpers.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/ast_helpers.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/read_annotations.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/read_annotations.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/pubspec.lock" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/pubspec.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/pubspec.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/pubspec.yaml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/type_resolution_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/type_resolution_test.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/build_invalidate_hook.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/build_invalidate_hook.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/build_mutation_command.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/build_mutation_command.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/build_provider_field.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/build_provider_field.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/build_provider_invalidator.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/build_provider_invalidator.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/build_provider_variant.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/build_provider_variant.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/cli/generate_command.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/cli/generate_command.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/generation/builder_generation.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/generation/builder_generation.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/generation/collect_sources.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/generation/collect_sources.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/generation/compile_library.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/generation/compile_library.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/generation/riverpod_generator.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/generation/riverpod_generator.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/generator.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/generator.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/riverpod_pubspec.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/riverpod_pubspec.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/types.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/lib/src/types.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/build_provider_field_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/build_provider_field_test.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/build_provider_invalidator_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/build_provider_invalidator_test.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/build_provider_variant_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/build_provider_variant_test.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/builder_modules_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/builder_modules_test.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/generate_command_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/generate_command_test.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/generator_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/generator_test.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/invalidate_hook_generation_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/invalidate_hook_generation_test.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/mutation_command_generation_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/mutation_command_generation_test.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/mutation_operation_key_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/mutation_operation_key_test.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/riverpod_pubspec_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/riverpod_pubspec_test.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/selector_demo_codegen_e2e_test.dart" beforeDir="false" afterPath="$PROJECT_DIR$/riverpod_for_serverpod_generator/test/selector_demo_codegen_e2e_test.dart" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -118,22 +139,6 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1776430508006</updated>
-    </task>
-    <task id="LOCAL-00026" summary="add invalidator generation">
-      <option name="closed" value="true" />
-      <created>1778239355731</created>
-      <option name="number" value="00026" />
-      <option name="presentableId" value="LOCAL-00026" />
-      <option name="project" value="LOCAL" />
-      <updated>1778239355731</updated>
-    </task>
-    <task id="LOCAL-00027" summary="fixes, + riverpod 2 support">
-      <option name="closed" value="true" />
-      <created>1778329094389</created>
-      <option name="number" value="00027" />
-      <option name="presentableId" value="LOCAL-00027" />
-      <option name="project" value="LOCAL" />
-      <updated>1778329094389</updated>
     </task>
     <task id="LOCAL-00028" summary="fix Ref.cacheFor - only if mount">
       <option name="closed" value="true" />
@@ -511,7 +516,23 @@
       <option name="project" value="LOCAL" />
       <updated>1792845510024</updated>
     </task>
-    <option name="localTasksCounter" value="75" />
+    <task id="LOCAL-00075" summary="update sdk: ^3.11.0">
+      <option name="closed" value="true" />
+      <created>1795777223338</created>
+      <option name="number" value="00075" />
+      <option name="presentableId" value="LOCAL-00075" />
+      <option name="project" value="LOCAL" />
+      <updated>1795777223338</updated>
+    </task>
+    <task id="LOCAL-00076" summary="update sdk: ^3.11.0">
+      <option name="closed" value="true" />
+      <created>1795777504094</created>
+      <option name="number" value="00076" />
+      <option name="presentableId" value="LOCAL-00076" />
+      <option name="project" value="LOCAL" />
+      <updated>1795777504094</updated>
+    </task>
+    <option name="localTasksCounter" value="77" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -538,7 +559,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="riverpod Version Detection + update readme" />
     <MESSAGE value="Invalidation (kept Reader)&#10;Commands/hooks now take Reader read, ProviderInvalidator invalidate. Call sites use ref.read, ref.invalidate. Precise hooks call …Invalidate(invalidate, …).&#10;&#10;TTL&#10;CachedQuery.ttl drives both entity-index TTL and ref.cacheFor; @CacheTtl remains for plain reads.&#10;&#10;Demo&#10;Hive cache + retry persistence overrides, sync warning banner with Retry now, save via selectorMutationControllerProvider, modern Invalidate.providerFamily, regenerated endpoints.&#10;&#10;Docs&#10;Annotation README/CHANGELOGs and root/generator samples updated for the new API.&#10;&#10;Generator + runtime tests pass; Flutter analyze is clean. Generated client still has a few unused-import/st warnings from codegen." />
     <MESSAGE value="Test coverage for invalidation, TTL, and demo UI" />
     <MESSAGE value="e2e test selector_demo" />
@@ -563,6 +583,7 @@
     <MESSAGE value="fixes: Operation keys,  @CachedQuery reportStale, putList evicts after the index write" />
     <MESSAGE value="fix maxItems - default unlimited, and use skippedTooLarge for cache skip (maxItems didn't limit how much app can ask - this is only hive cache limit)" />
     <MESSAGE value="docs: remove old" />
-    <option name="LAST_COMMIT_MESSAGE" value="docs: remove old" />
+    <MESSAGE value="update sdk: ^3.11.0" />
+    <option name="LAST_COMMIT_MESSAGE" value="update sdk: ^3.11.0" />
   </component>
 </project>

@@ -80,9 +80,9 @@ void main() {
           'syncUsers',
           'Future<void>',
           [MyParamMeta('userId', 'int', null)],
-          [],
+          [MyParamMeta('target', 'String', null)],
           true,
-          false,
+          true,
           innerProviderName: 'RefUserEndpoint',
           mutationCommand: const MutationCommandMeta(
             affects: 'User',
@@ -118,7 +118,6 @@ void main() {
       endpoints: [bound('identity'), bound('billing')],
       manifest: const EndpointManifestMeta([]),
       clientPackageName: 'app_client',
-      emitProviderRetry: false,
     );
 
     expect(
@@ -130,6 +129,15 @@ void main() {
       contains("r'module:billing:UserEndpoint.syncUsers'"),
     );
     expect(code, contains('MutationRetryReplayRegistry.register'));
+    expect(code, contains('MutationTarget target_'));
+    expect(
+      code,
+      matches(
+        r"RefIdentityUserEndpointCommands\.syncUsers\(\s*ref,\s*"
+        r"\(args\[r'userId'\] as num\)\.toInt\(\),\s*"
+        r"args\[r'target'\] as String",
+      ),
+    );
     expect(
       code,
       contains(

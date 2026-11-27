@@ -9,12 +9,10 @@ import 'package:riverpod_for_serverpod_generator/src/discovery/serverpod_config.
 import 'package:riverpod_for_serverpod_generator/src/discovery/serverpod_project.dart';
 import 'package:riverpod_for_serverpod_generator/src/generation/builder_generation.dart';
 import 'package:riverpod_for_serverpod_generator/src/model/endpoint_meta.dart';
-import 'package:riverpod_for_serverpod_generator/src/riverpod_pubspec.dart';
 import 'package:riverpod_for_serverpod_generator/src/serverpod_packages.dart';
 
 export 'package:riverpod_for_serverpod_generator/src/generation/riverpod_generator.dart'
     show
-        buildGeneratedImportLines,
         collectRequiredDartImports,
         emittedRefCacheForExtension,
         normalizeHookTargets;
@@ -30,7 +28,7 @@ class RefEndpointBuilder implements Builder {
   @override
   FutureOr<void> build(BuildStep buildStep) async {
     final serverPackageName = buildStep.inputId.package;
-    final serverDir = resolveServerPackageDir();
+    final serverDir = Directory.current;
     final clientPackageName = resolveBuilderClientPackageName(
       serverDir: serverDir,
       serverPackageName: serverPackageName,
@@ -51,11 +49,9 @@ class RefEndpointBuilder implements Builder {
       );
     }
 
-    final serverPubspecYaml = await buildStep.readAsString(buildStep.inputId);
     final result = await runBuilderGeneration(
       serverDir: serverDir,
       serverPackageName: serverPackageName,
-      serverPubspecYaml: serverPubspecYaml,
       clientPackageName: clientPackageName,
       rootEndpoints: rootEndpoints,
     );

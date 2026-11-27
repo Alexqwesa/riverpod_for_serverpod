@@ -329,12 +329,9 @@ class UserEndpoint extends Endpoint {
     expect(
       result.source,
       contains('''
-  static void invalidateAfterFoo(
-    Reader read,
-    ProviderInvalidator invalidate,
-  ) {
-    RefRootEndpoint.updateAll(read);
-    RefIdentityUserEndpoint.updateAll(read);
+  static void invalidateAfterFoo(MutationTarget target) {
+    RefRootEndpoint.updateAll(target);
+    RefIdentityUserEndpoint.updateAll(target);
   }'''),
     );
   });
@@ -357,19 +354,16 @@ class UserEndpoint extends Endpoint {
     expect(
       result.source,
       contains('''
-  static void invalidateAfterSyncUsers(
-    Reader read,
-    ProviderInvalidator invalidate,
-  ) {
-    RefIdentityUserEndpoint.updateAll(read);
+  static void invalidateAfterSyncUsers(MutationTarget target) {
+    RefIdentityUserEndpoint.updateAll(target);
   }'''),
     );
     expect(
       result.source,
       isNot(
         contains('''
-    RefUserEndpoint.updateAll(read);
-    RefIdentityUserEndpoint.updateAll(read);'''),
+    RefUserEndpoint.updateAll(target);
+    RefIdentityUserEndpoint.updateAll(target);'''),
       ),
     );
   });

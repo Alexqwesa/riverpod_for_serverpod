@@ -101,9 +101,8 @@ Iterable<Field> buildProviderVariants(
   String returnType,
   String innerCode,
   String clientField,
-  String refClassName, {
-  bool emitProviderRetry = true,
-}) sync* {
+  String refClassName,
+) sync* {
   for (final variant in buildProviderVariantSpecs(m)) {
     yield _buildVariantField(
       m: m,
@@ -111,7 +110,6 @@ Iterable<Field> buildProviderVariants(
       innerCode: innerCode,
       refClassName: refClassName,
       variant: variant,
-      emitProviderRetry: emitProviderRetry,
     );
   }
 }
@@ -122,23 +120,21 @@ Field _buildVariantField({
   required String innerCode,
   required String refClassName,
   required ProviderVariantSpec variant,
-  required bool emitProviderRetry,
 }) {
-  final retry = providerRetryParameter(emitProviderRetry);
   final providerCode = variant.shouldUseFamily
       ? '''
 FutureProvider.autoDispose.family<$returnType, ${variant.argType}>(
   (ref, arg) {
     ${variant.argDestructureCode}
     return ref.watch($refClassName.${m.name}(${variant.canonicalArgsExpression}).future);
-  }$retry,
+  }$providerRetryParameter,
 )
 '''
       : '''
 FutureProvider.autoDispose<$returnType>(
   (ref) {
     return ref.watch($refClassName.${m.name}(${variant.canonicalArgsExpression}).future);
-  }$retry,
+  }$providerRetryParameter,
 )
 ''';
 

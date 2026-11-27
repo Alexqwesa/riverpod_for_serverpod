@@ -15,9 +15,7 @@ class CollectedEndpointSources {
   const CollectedEndpointSources({
     required this.sources,
     required this.protocolRoots,
-    required this.serverPackageName,
     required this.clientPackageName,
-    this.clientDir,
     this.skippedAsModulePackage = false,
     this.includesModules = false,
   });
@@ -25,9 +23,7 @@ class CollectedEndpointSources {
   /// Root source first, then each configured module.
   final List<EndpointSource> sources;
   final List<Directory> protocolRoots;
-  final String serverPackageName;
   final String clientPackageName;
-  final Directory? clientDir;
 
   /// True when this package is `type: module` and should not emit on its own.
   final bool skippedAsModulePackage;
@@ -89,9 +85,7 @@ Future<CollectedEndpointSources> collectSourcesForDiscoveredProject(
   return CollectedEndpointSources(
     sources: bound,
     protocolRoots: packageRoots,
-    serverPackageName: project.serverPackageName,
     clientPackageName: project.client.packageName,
-    clientDir: project.client.directory,
     includesModules: project.modules.isNotEmpty,
   );
 }
@@ -102,7 +96,6 @@ Future<CollectedEndpointSources> collectSourcesForSinglePackage({
   required String serverPackageName,
   required String clientPackageName,
   List<EndpointMeta>? rootEndpoints,
-  Directory? clientDir,
 }) async {
   final endpoints =
       rootEndpoints ?? await scanEndpoints(packageRoot: serverDir);
@@ -119,8 +112,6 @@ Future<CollectedEndpointSources> collectSourcesForSinglePackage({
   return CollectedEndpointSources(
     sources: [source],
     protocolRoots: [serverDir],
-    serverPackageName: serverPackageName,
     clientPackageName: clientPackageName,
-    clientDir: clientDir,
   );
 }

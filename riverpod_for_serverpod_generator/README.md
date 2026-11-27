@@ -17,21 +17,19 @@ This generator targets Riverpod `3.x` (`riverpod` `^3.0.0`). The package
 version is `4.0.0` because generated cache storage and `@CachedQuery.secure`
 changed.
 
-For Riverpod `2.6.x`, use the `2.6.x` package line/branch.
+Generated mutation commands and invalidation helpers take a `MutationTarget`.
+Pass a `WidgetRef`, `Ref`, or `ProviderContainer` directly.
 
-See [Riverpod 2 and 3 compatibility](../riverpod_2_and_3_compatibility.md) for
-generated `Ref.cacheFor` behavior and Riverpod 3 automatic retry handling.
-
-Riverpod 2 vs 3 codegen is chosen from sibling pubspecs next to the server
-package: `*_flutter` first, then `*_client`, then the server pubspec.
+See [Riverpod 3 code generation](../riverpod_2_and_3_compatibility.md) for
+generated `Ref.cacheFor` behavior and automatic retry handling.
 
 ## What it generates
 
 - `Ref...Endpoint` classes for Serverpod endpoint classes
 - read providers and cached-query notifiers
 - mutation command helpers and mutation controllers
-- endpoint-level `updateAll(ref.read)` invalidation hooks
-- method-level `invalidateAfter<MethodName>(ref.read, ref.invalidate)` hooks
+- endpoint-level `updateAll(ref)` invalidation hooks
+- method-level `invalidateAfter<MethodName>(ref)` hooks
 - typed endpoint manifest metadata
 
 ## Supported annotations
@@ -285,8 +283,7 @@ Use generated hooks after successful mutations:
 ```dart
 await client.bankManager.upsertBankProfile(profile);
 RefBankManagerEndpoint.invalidateAfterUpsertBankProfile(
-  ref.read,
-  ref.invalidate,
+  ref,
 );
 ```
 
@@ -300,8 +297,7 @@ helpers instead of watched `FutureProvider` values:
 
 ```dart
 await RefAdminEndpointCommands.updateUserRole(
-  ref.read,
-  ref.invalidate,
+  ref,
   userId,
   roleName,
 );

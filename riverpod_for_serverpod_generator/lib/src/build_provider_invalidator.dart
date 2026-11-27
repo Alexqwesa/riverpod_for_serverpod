@@ -21,7 +21,8 @@ Iterable<Method> buildProviderInvalidatorMethods(MyMethodMeta m) sync* {
 
 Method _buildCanonicalExactInvalidator(MyMethodMeta m) {
   final family = _canonicalUsesFamily(m);
-  final body = family ? 'invalidate(${m.name}(args));' : 'invalidate(${m.name});';
+  final target = _targetParameterName(m);
+  final provider = family ? '${m.name}(args)' : m.name;
 
   return Method((mb) {
     mb
@@ -31,8 +32,8 @@ Method _buildCanonicalExactInvalidator(MyMethodMeta m) {
       ..requiredParameters.add(
         Parameter(
           (p) => p
-            ..name = 'invalidate'
-            ..type = refer('ProviderInvalidator'),
+            ..name = target
+            ..type = refer('MutationTarget'),
         ),
       );
 
@@ -46,11 +47,12 @@ Method _buildCanonicalExactInvalidator(MyMethodMeta m) {
       );
     }
 
-    mb.body = Code(body);
+    mb.body = Code('$target.container.invalidate($provider);');
   });
 }
 
 Method _buildCanonicalBroadInvalidator(MyMethodMeta m) {
+  final target = _targetParameterName(m);
   return Method((mb) {
     mb
       ..name = '${m.name}InvalidateAll'
@@ -59,11 +61,11 @@ Method _buildCanonicalBroadInvalidator(MyMethodMeta m) {
       ..requiredParameters.add(
         Parameter(
           (p) => p
-            ..name = 'invalidate'
-            ..type = refer('ProviderInvalidator'),
+            ..name = target
+            ..type = refer('MutationTarget'),
         ),
       )
-      ..body = Code('invalidate(${m.name});');
+      ..body = Code('$target.container.invalidate(${m.name});');
   });
 }
 
@@ -110,6 +112,7 @@ Method _buildVariantInvalidator(
   MyMethodMeta m,
   ProviderVariantSpec variant,
 ) {
+  final target = _targetParameterName(m);
   final mapperName = '${variant.name}To${ReCase(m.name).pascalCase}Args';
   final mapperCall = variant.shouldUseFamily ? '$mapperName(args)' : '$mapperName()';
 
@@ -121,8 +124,8 @@ Method _buildVariantInvalidator(
       ..requiredParameters.add(
         Parameter(
           (p) => p
-            ..name = 'invalidate'
-            ..type = refer('ProviderInvalidator'),
+            ..name = target
+            ..type = refer('MutationTarget'),
         ),
       );
 
@@ -136,9 +139,12 @@ Method _buildVariantInvalidator(
       );
     }
 
-    mb.body = Code('invalidate(${m.name}($mapperCall));');
+    mb.body = Code('$target.container.invalidate(${m.name}($mapperCall));');
   });
 }
+
+String _targetParameterName(MyMethodMeta m) =>
+    m.name == 'target' ? 'mutationTarget' : 'target';
 
 bool _canonicalUsesFamily(MyMethodMeta m) =>
     m.hasPositionalParams || m.hasNamedParams;

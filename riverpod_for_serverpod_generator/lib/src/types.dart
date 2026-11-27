@@ -314,6 +314,19 @@ class MyMethodMeta {
     recordArgType = _buildRecordArgType(namedParams);
   }
 
+  /// Picks a generated name that cannot shadow an endpoint parameter.
+  String availableLocalName(String name) {
+    final parameterNames = {
+      for (final param in positionalParams) param.name,
+      for (final param in namedParams) param.name,
+    };
+    var available = name;
+    while (parameterNames.contains(available)) {
+      available += '_';
+    }
+    return available;
+  }
+
   MyMethodMeta withInnerProviderName(String innerProviderName) {
     return _copy(innerProviderName: innerProviderName);
   }

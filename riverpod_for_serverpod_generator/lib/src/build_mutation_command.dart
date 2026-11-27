@@ -98,8 +98,8 @@ String _buildMutationControllerMethod({
   buf.writeln(') async {');
   buf.writeln('    state = const AsyncLoading();');
   buf.writeln('    state = await AsyncValue.guard(() async {');
-  buf.write(
-      '      await $commandsClass.${method.name}(ref.read, ref.invalidate');
+  final ref = method.availableLocalName('ref') == 'ref' ? 'ref' : 'this.ref';
+  buf.write('      await $commandsClass.${method.name}($ref');
   for (final p in method.positionalParams) {
     buf.write(', ${p.name}');
   }
@@ -202,6 +202,7 @@ String _mutationPostSuccessEntityCacheLines({
   required EntityCacheTemplate template,
   required Map<String, String> methodToClientField,
   required String indent,
+  required String container,
 }) {
   final idExpr = _mutationIdExpression(meta, method);
   final byIdName = _resolvedByIdMethodName(meta, template);
@@ -232,7 +233,7 @@ String _mutationPostSuccessEntityCacheLines({
 
   void writeRefetchById() {
     buf.writeln(
-      '${indent}final __mutRefetched = await read(clientProvider).$byIdCf.$byIdName($idExpr);',
+      '${indent}final __mutRefetched = await $container.read(clientProvider).$byIdCf.$byIdName($idExpr);',
     );
     buf.writeln('${indent}if (__mutRefetched != null) {');
     buf.writeln(
@@ -278,8 +279,10 @@ String buildMutationCommandMethod({
   final template = entityCacheTemplates[meta.affects];
   final hook = 'invalidateAfter${ReCase(method.name).pascalCase}';
   final refClass = generatedClassName ?? 'Ref$endpointClassName';
+  final target = method.availableLocalName('target');
+  final container = method.availableLocalName('container');
   final hookCall =
-      '$refClass.$hook(read, invalidate${_invalidateHookArgs(method)})';
+      '$refClass.$hook($container${_invalidateHookArgs(method)})';
   final retryEnabled = meta.retry != 'RetryPolicy.none';
   final operationKey = mutationOperationKey(
     endpointClassName: endpointClassName,
@@ -295,7 +298,7 @@ String buildMutationCommandMethod({
       method.timeout != null ? '.timeout(const ${method.timeout})' : '';
 
   final readCall =
-      'read(clientProvider).$clientField.${method.name}(${_mutationCallArgs(method)})$timeoutSuffix';
+      '$container.read(clientProvider).$clientField.${method.name}(${_mutationCallArgs(method)})$timeoutSuffix';
 
   final needsCache = _needsMutationEntityCacheOpen(
     meta: meta,
@@ -315,7 +318,7 @@ String buildMutationCommandMethod({
   );
   buffer.writeln();
   buffer.write('  static ${method.returnType} ${method.name}(');
-  buffer.write('Reader read, ProviderInvalidator invalidate');
+  buffer.write('MutationTarget $target');
   for (final p in method.positionalParams) {
     buffer.write(', ${p.type} ${p.name}');
   }
@@ -324,6 +327,8 @@ String buildMutationCommandMethod({
   }
   buffer.writeln(') async {');
   _writeMutationCommandValidations(buffer, method, indent: '    ');
+  // Keep the container available to queued retries after the caller is disposed.
+  buffer.writeln('    final $container = $target.container;');
 
   if (useOptimistic) {
     buffer.writeln('    ${template.elementType}? __mutOptimisticPrev;');
@@ -332,7 +337,7 @@ String buildMutationCommandMethod({
   if (needsCache && template != null) {
     final t = template;
     buffer.writeln(
-      '    final __mutStorage = await read(${_mutationEntityStorageProviderName(t)}.future);',
+      '    final __mutStorage = await $container.read(${_mutationEntityStorageProviderName(t)}.future);',
     );
     buffer.writeln(
       '    final __mutEntityCache = GeneratedEntityCache<${t.elementType}>(',
@@ -370,6 +375,7 @@ String buildMutationCommandMethod({
           template: template,
           methodToClientField: methodToClientField,
           indent: '      ',
+          container: container,
         )
       : '';
 
@@ -401,7 +407,7 @@ String buildMutationCommandMethod({
   }
   buffer.writeln('      if (__enqueue) {');
   buffer.writeln(
-      '        final retrySnapshot = read(mutationRetryQueueProvider).schedule(');
+      '        final retrySnapshot = $container.read(mutationRetryQueueProvider).schedule(');
   buffer.writeln('          id: $queueId,');
   buffer.writeln('          idempotent: ${meta.idempotent},');
   buffer.writeln("          label: r'${method.name}',");
@@ -430,10 +436,10 @@ String buildMutationCommandMethod({
   buffer.writeln('          },');
   buffer.writeln('        );');
   buffer.writeln(
-      '        read(refreshWarningProvider.notifier).recordQueuedMutation(');
+      '        $container.read(refreshWarningProvider.notifier).recordQueuedMutation(');
   buffer.writeln('          mutationId: retrySnapshot.id,');
   buffer.writeln(
-      '          queuedMutationCount: read(mutationRetryQueueProvider).length,');
+      '          queuedMutationCount: $container.read(mutationRetryQueueProvider).length,');
   buffer.writeln('          error: e,');
   buffer.writeln('          nextRetryAt: retrySnapshot.nextRetryAt,');
   buffer.writeln('        );');

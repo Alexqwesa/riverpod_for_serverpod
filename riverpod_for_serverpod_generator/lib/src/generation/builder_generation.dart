@@ -40,7 +40,6 @@ class BuilderGenerationResult {
 Future<BuilderGenerationResult> runBuilderGeneration({
   required Directory serverDir,
   required String serverPackageName,
-  required String serverPubspecYaml,
   required String clientPackageName,
   List<EndpointMeta> rootEndpoints = const [],
 }) async {
@@ -71,11 +70,7 @@ Future<BuilderGenerationResult> runBuilderGeneration({
     );
   }
 
-  final compiled = await compileRefEndpointsLibrary(
-    collected: collected,
-    serverDir: serverDir,
-    serverPubspecYaml: serverPubspecYaml,
-  );
+  final compiled = await compileRefEndpointsLibrary(collected: collected);
   return BuilderGenerationResult(
     source: compiled.source,
     includesModules: collected.includesModules,

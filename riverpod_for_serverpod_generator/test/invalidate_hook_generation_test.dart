@@ -81,17 +81,15 @@ void main() {
         endpoints: endpoints,
       );
 
-      expect(src, contains('Reader read'));
-      expect(src, contains('ProviderInvalidator invalidate'));
+      expect(src, contains('MutationTarget target'));
       expect(src, contains('String parentId'));
       expect(
         src,
         contains(
-          'RefSelectorEndpoint.listChildrenInvalidate(invalidate, parentId)',
+          'RefSelectorEndpoint.listChildrenInvalidate(target, parentId)',
         ),
       );
-      expect(src, isNot(contains('listChildrenInvalidate(read')));
-      expect(src, isNot(contains('updateAll(read)')));
+      expect(src, isNot(contains('updateAll(target)')));
     });
 
     test('two precise targets mirror selector_demo saveSelection', () {
@@ -137,23 +135,23 @@ void main() {
         endpoints: endpoints,
       );
 
-      expect(src, contains('RefSelectorEndpoint.updateAll(read);'));
+      expect(src, contains('RefSelectorEndpoint.updateAll(target);'));
       expect(
         src,
         contains(
-          'RefSelectorEndpoint.listChildrenInvalidate(invalidate, parentId)',
+          'RefSelectorEndpoint.listChildrenInvalidate(target, parentId)',
         ),
       );
       expect(
         src,
         contains(
-          'RefSelectorEndpoint.getSelectionInvalidate(invalidate, parentId)',
+          'RefSelectorEndpoint.getSelectionInvalidate(target, parentId)',
         ),
       );
       expect(src, isNot(contains('Invalidate(read')));
     });
 
-    test('provider without argFrom emits InvalidateAll(invalidate)', () {
+    test('provider without argFrom emits InvalidateAll(target)', () {
       final mutation = MyMethodMeta(
         'clearEvents',
         'Future<void>',
@@ -182,10 +180,9 @@ void main() {
 
       expect(
         src,
-        contains('RefEventEndpoint.listEventsInvalidateAll(invalidate)'),
+        contains('RefEventEndpoint.listEventsInvalidateAll(target)'),
       );
-      expect(src, isNot(contains('listEventsInvalidate(read')));
-      expect(src, isNot(contains('updateAll(read)')));
+      expect(src, isNot(contains('updateAll(target)')));
     });
 
     test('argFrom with multi-arg target falls back to InvalidateAll', () {
@@ -221,12 +218,12 @@ void main() {
 
       expect(
         src,
-        contains('RefEventEndpoint.searchEventsInvalidateAll(invalidate)'),
+        contains('RefEventEndpoint.searchEventsInvalidateAll(target)'),
       );
-      expect(src, isNot(contains('searchEventsInvalidate(invalidate, query)')));
+      expect(src, isNot(contains('searchEventsInvalidate(target, query)')));
     });
 
-    test('self and endpoint still use updateAll(read)', () {
+    test('self and endpoint still use updateAll(target)', () {
       final mutation = MyMethodMeta(
         'updateRole',
         'Future<void>',
@@ -255,8 +252,8 @@ void main() {
         endpoints: endpoints,
       );
 
-      expect(src, contains('RefAdminEndpoint.updateAll(read);'));
-      expect(src, contains('RefUserEndpoint.updateAll(read);'));
+      expect(src, contains('RefAdminEndpoint.updateAll(target);'));
+      expect(src, contains('RefUserEndpoint.updateAll(target);'));
     });
   });
 }

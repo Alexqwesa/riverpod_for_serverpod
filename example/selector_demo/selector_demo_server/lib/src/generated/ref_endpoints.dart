@@ -7,7 +7,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_for_serverpod_runtime/riverpod_for_serverpod_runtime.dart';
 import 'package:selector_demo_client/src/protocol/protocol.dart';
 import 'package:serverpod_auth_client/serverpod_auth_client.dart';
-import 'package:riverpod/misc.dart' show ProviderListenable, ProviderOrFamily;
+import 'package:riverpod/experimental/mutation.dart' show MutationTarget;
 
 const generatedEndpointManifest = EndpointManifest(
   endpoints: [
@@ -145,9 +145,6 @@ const generatedEndpointManifest = EndpointManifest(
     ),
   ],
 );
-typedef Reader = T Function<T>(ProviderListenable<T> provider);
-typedef ProviderInvalidator = void Function(ProviderOrFamily provider);
-
 final clientProvider = Provider<Client>((ref) {
   const serverUrlFromEnv = String.fromEnvironment('SERVER_URL');
   final serverUrl =
@@ -466,27 +463,27 @@ abstract class RefSelectorEndpoint {
     retry: _noProviderRetry,
   );
 
-  static void updateAll(Reader read) {
-    read(refUpdateAll.notifier).updateAll();
+  static void updateAll(MutationTarget target) {
+    target.container.read(refUpdateAll.notifier).updateAll();
   }
 
-  static void listParentsInvalidate(ProviderInvalidator invalidate) {
-    invalidate(listParents);
+  static void listParentsInvalidate(MutationTarget target) {
+    target.container.invalidate(listParents);
   }
 
-  static void listParentsInvalidateAll(ProviderInvalidator invalidate) {
-    invalidate(listParents);
+  static void listParentsInvalidateAll(MutationTarget target) {
+    target.container.invalidate(listParents);
   }
 
   static void listChildrenInvalidate(
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String args,
   ) {
-    invalidate(listChildren(args));
+    target.container.invalidate(listChildren(args));
   }
 
-  static void listChildrenInvalidateAll(ProviderInvalidator invalidate) {
-    invalidate(listChildren);
+  static void listChildrenInvalidateAll(MutationTarget target) {
+    target.container.invalidate(listChildren);
   }
 
   static String listChildren0ToListChildrenArgs(String args) {
@@ -495,21 +492,22 @@ abstract class RefSelectorEndpoint {
   }
 
   static void listChildren0Invalidate(
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String args,
   ) {
-    invalidate(listChildren(listChildren0ToListChildrenArgs(args)));
+    target.container
+        .invalidate(listChildren(listChildren0ToListChildrenArgs(args)));
   }
 
   static void getSelectionInvalidate(
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String args,
   ) {
-    invalidate(getSelection(args));
+    target.container.invalidate(getSelection(args));
   }
 
-  static void getSelectionInvalidateAll(ProviderInvalidator invalidate) {
-    invalidate(getSelection);
+  static void getSelectionInvalidateAll(MutationTarget target) {
+    target.container.invalidate(getSelection);
   }
 
   static String getSelection0ToGetSelectionArgs(String args) {
@@ -518,41 +516,32 @@ abstract class RefSelectorEndpoint {
   }
 
   static void getSelection0Invalidate(
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String args,
   ) {
-    invalidate(getSelection(getSelection0ToGetSelectionArgs(args)));
+    target.container
+        .invalidate(getSelection(getSelection0ToGetSelectionArgs(args)));
   }
 
-  static void invalidateAfterListParents(
-    Reader read,
-    ProviderInvalidator invalidate,
-  ) {
-    RefSelectorEndpoint.updateAll(read);
+  static void invalidateAfterListParents(MutationTarget target) {
+    RefSelectorEndpoint.updateAll(target);
   }
 
-  static void invalidateAfterListChildren(
-    Reader read,
-    ProviderInvalidator invalidate,
-  ) {
-    RefSelectorEndpoint.updateAll(read);
+  static void invalidateAfterListChildren(MutationTarget target) {
+    RefSelectorEndpoint.updateAll(target);
   }
 
-  static void invalidateAfterGetSelection(
-    Reader read,
-    ProviderInvalidator invalidate,
-  ) {
-    RefSelectorEndpoint.updateAll(read);
+  static void invalidateAfterGetSelection(MutationTarget target) {
+    RefSelectorEndpoint.updateAll(target);
   }
 
   static void invalidateAfterSaveSelection(
-    Reader read,
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String parentId,
   ) {
-    RefSelectorEndpoint.updateAll(read);
-    RefSelectorEndpoint.listChildrenInvalidate(invalidate, parentId);
-    RefSelectorEndpoint.getSelectionInvalidate(invalidate, parentId);
+    RefSelectorEndpoint.updateAll(target);
+    RefSelectorEndpoint.listChildrenInvalidate(target, parentId);
+    RefSelectorEndpoint.getSelectionInvalidate(target, parentId);
   }
 }
 
@@ -560,14 +549,15 @@ abstract final class RefSelectorEndpointCommands {
   static const DialogPolicy dialogPolicyAfterSaveSelection =
       DialogPolicy.onSuccessOnly;
 
-  static Future<void> saveSelection(Reader read, ProviderInvalidator invalidate,
-      String parentId, List<String> selectedChildIds) async {
+  static Future<void> saveSelection(MutationTarget target, String parentId,
+      List<String> selectedChildIds) async {
+    final container = target.container;
     try {
-      await read(clientProvider)
+      await container
+          .read(clientProvider)
           .selector
           .saveSelection(parentId, selectedChildIds);
-      RefSelectorEndpoint.invalidateAfterSaveSelection(
-          read, invalidate, parentId);
+      RefSelectorEndpoint.invalidateAfterSaveSelection(container, parentId);
     } catch (e, st) {
       final __enqueue = mutationFailureShouldEnqueue(
         error: e,
@@ -575,29 +565,34 @@ abstract final class RefSelectorEndpointCommands {
         retryEnabled: true,
       );
       if (__enqueue) {
-        final retrySnapshot = read(mutationRetryQueueProvider).schedule(
-          id: 'project:SelectorEndpoint.saveSelection.$parentId',
-          idempotent: true,
-          label: r'saveSelection',
-          persistPayload: MutationRetryPersistedPayload(
-            opKey: r'project:SelectorEndpoint.saveSelection',
-            args: encodeMutationRetryArgs(
-                {r'parentId': parentId, r'selectedChildIds': selectedChildIds}),
-          ),
-          run: () async {
-            await read(clientProvider)
-                .selector
-                .saveSelection(parentId, selectedChildIds);
-            RefSelectorEndpoint.invalidateAfterSaveSelection(
-                read, invalidate, parentId);
-          },
-        );
-        read(refreshWarningProvider.notifier).recordQueuedMutation(
-          mutationId: retrySnapshot.id,
-          queuedMutationCount: read(mutationRetryQueueProvider).length,
-          error: e,
-          nextRetryAt: retrySnapshot.nextRetryAt,
-        );
+        final retrySnapshot =
+            container.read(mutationRetryQueueProvider).schedule(
+                  id: 'project:SelectorEndpoint.saveSelection.$parentId',
+                  idempotent: true,
+                  label: r'saveSelection',
+                  persistPayload: MutationRetryPersistedPayload(
+                    opKey: r'project:SelectorEndpoint.saveSelection',
+                    args: encodeMutationRetryArgs({
+                      r'parentId': parentId,
+                      r'selectedChildIds': selectedChildIds
+                    }),
+                  ),
+                  run: () async {
+                    await container
+                        .read(clientProvider)
+                        .selector
+                        .saveSelection(parentId, selectedChildIds);
+                    RefSelectorEndpoint.invalidateAfterSaveSelection(
+                        container, parentId);
+                  },
+                );
+        container.read(refreshWarningProvider.notifier).recordQueuedMutation(
+              mutationId: retrySnapshot.id,
+              queuedMutationCount:
+                  container.read(mutationRetryQueueProvider).length,
+              error: e,
+              nextRetryAt: retrySnapshot.nextRetryAt,
+            );
       }
       rethrow;
     }
@@ -618,7 +613,7 @@ final class SelectorMutationController extends AsyncNotifier<void> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await RefSelectorEndpointCommands.saveSelection(
-          ref.read, ref.invalidate, parentId, selectedChildIds);
+          ref, parentId, selectedChildIds);
     });
   }
 }
@@ -627,8 +622,7 @@ bool _riverpodForServerpodRegisterMutationReplays() {
   MutationRetryReplayRegistry.register(
       r'project:SelectorEndpoint.saveSelection', (ref, args) async {
     await RefSelectorEndpointCommands.saveSelection(
-        ref.read,
-        ref.invalidate,
+        ref,
         args[r'parentId'] as String,
         [for (final e in args[r'selectedChildIds'] as List) e as String]);
   });

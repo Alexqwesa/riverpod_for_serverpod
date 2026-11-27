@@ -7,7 +7,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_for_serverpod_runtime/riverpod_for_serverpod_runtime.dart';
 import 'package:offline_admin_client/src/protocol/protocol.dart';
 import 'package:serverpod_auth_client/serverpod_auth_client.dart';
-import 'package:riverpod/misc.dart' show ProviderListenable, ProviderOrFamily;
+import 'package:riverpod/experimental/mutation.dart' show MutationTarget;
 
 const generatedEndpointManifest = EndpointManifest(
   endpoints: [
@@ -223,9 +223,6 @@ const generatedEndpointManifest = EndpointManifest(
     ),
   ],
 );
-typedef Reader = T Function<T>(ProviderListenable<T> provider);
-typedef ProviderInvalidator = void Function(ProviderOrFamily provider);
-
 final clientProvider = Provider<Client>((ref) {
   const serverUrlFromEnv = String.fromEnvironment('SERVER_URL');
   final serverUrl =
@@ -633,19 +630,19 @@ abstract class RefAdminEndpoint {
     retry: _noProviderRetry,
   );
 
-  static void updateAll(Reader read) {
-    read(refUpdateAll.notifier).updateAll();
+  static void updateAll(MutationTarget target) {
+    target.container.read(refUpdateAll.notifier).updateAll();
   }
 
   static void listStaffInvalidate(
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String args,
   ) {
-    invalidate(listStaff(args));
+    target.container.invalidate(listStaff(args));
   }
 
-  static void listStaffInvalidateAll(ProviderInvalidator invalidate) {
-    invalidate(listStaff);
+  static void listStaffInvalidateAll(MutationTarget target) {
+    target.container.invalidate(listStaff);
   }
 
   static String listStaff0ToListStaffArgs(String args) {
@@ -654,21 +651,21 @@ abstract class RefAdminEndpoint {
   }
 
   static void listStaff0Invalidate(
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String args,
   ) {
-    invalidate(listStaff(listStaff0ToListStaffArgs(args)));
+    target.container.invalidate(listStaff(listStaff0ToListStaffArgs(args)));
   }
 
   static void listPayrollInvalidate(
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String args,
   ) {
-    invalidate(listPayroll(args));
+    target.container.invalidate(listPayroll(args));
   }
 
-  static void listPayrollInvalidateAll(ProviderInvalidator invalidate) {
-    invalidate(listPayroll);
+  static void listPayrollInvalidateAll(MutationTarget target) {
+    target.container.invalidate(listPayroll);
   }
 
   static String listPayroll0ToListPayrollArgs(String args) {
@@ -677,33 +674,27 @@ abstract class RefAdminEndpoint {
   }
 
   static void listPayroll0Invalidate(
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String args,
   ) {
-    invalidate(listPayroll(listPayroll0ToListPayrollArgs(args)));
+    target.container
+        .invalidate(listPayroll(listPayroll0ToListPayrollArgs(args)));
   }
 
-  static void invalidateAfterListStaff(
-    Reader read,
-    ProviderInvalidator invalidate,
-  ) {
-    RefAdminEndpoint.updateAll(read);
+  static void invalidateAfterListStaff(MutationTarget target) {
+    RefAdminEndpoint.updateAll(target);
   }
 
-  static void invalidateAfterListPayroll(
-    Reader read,
-    ProviderInvalidator invalidate,
-  ) {
-    RefAdminEndpoint.updateAll(read);
+  static void invalidateAfterListPayroll(MutationTarget target) {
+    RefAdminEndpoint.updateAll(target);
   }
 
   static void invalidateAfterSetStaffRole(
-    Reader read,
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String actorUserId,
   ) {
-    RefAdminEndpoint.updateAll(read);
-    RefAdminEndpoint.listStaffInvalidate(invalidate, actorUserId);
+    RefAdminEndpoint.updateAll(target);
+    RefAdminEndpoint.listStaffInvalidate(target, actorUserId);
   }
 }
 
@@ -719,23 +710,20 @@ abstract class RefCatalogEndpoint {
     retry: _noProviderRetry,
   );
 
-  static void updateAll(Reader read) {
-    read(refUpdateAll.notifier).updateAll();
+  static void updateAll(MutationTarget target) {
+    target.container.read(refUpdateAll.notifier).updateAll();
   }
 
-  static void listDepartmentsInvalidate(ProviderInvalidator invalidate) {
-    invalidate(listDepartments);
+  static void listDepartmentsInvalidate(MutationTarget target) {
+    target.container.invalidate(listDepartments);
   }
 
-  static void listDepartmentsInvalidateAll(ProviderInvalidator invalidate) {
-    invalidate(listDepartments);
+  static void listDepartmentsInvalidateAll(MutationTarget target) {
+    target.container.invalidate(listDepartments);
   }
 
-  static void invalidateAfterListDepartments(
-    Reader read,
-    ProviderInvalidator invalidate,
-  ) {
-    RefCatalogEndpoint.updateAll(read);
+  static void invalidateAfterListDepartments(MutationTarget target) {
+    RefCatalogEndpoint.updateAll(target);
   }
 }
 
@@ -760,19 +748,19 @@ abstract class RefStaffEndpoint {
     retry: _noProviderRetry,
   );
 
-  static void updateAll(Reader read) {
-    read(refUpdateAll.notifier).updateAll();
+  static void updateAll(MutationTarget target) {
+    target.container.read(refUpdateAll.notifier).updateAll();
   }
 
   static void listMyTasksInvalidate(
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String args,
   ) {
-    invalidate(listMyTasks(args));
+    target.container.invalidate(listMyTasks(args));
   }
 
-  static void listMyTasksInvalidateAll(ProviderInvalidator invalidate) {
-    invalidate(listMyTasks);
+  static void listMyTasksInvalidateAll(MutationTarget target) {
+    target.container.invalidate(listMyTasks);
   }
 
   static String listMyTasks0ToListMyTasksArgs(String args) {
@@ -781,26 +769,23 @@ abstract class RefStaffEndpoint {
   }
 
   static void listMyTasks0Invalidate(
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String args,
   ) {
-    invalidate(listMyTasks(listMyTasks0ToListMyTasksArgs(args)));
+    target.container
+        .invalidate(listMyTasks(listMyTasks0ToListMyTasksArgs(args)));
   }
 
-  static void invalidateAfterListMyTasks(
-    Reader read,
-    ProviderInvalidator invalidate,
-  ) {
-    RefStaffEndpoint.updateAll(read);
+  static void invalidateAfterListMyTasks(MutationTarget target) {
+    RefStaffEndpoint.updateAll(target);
   }
 
   static void invalidateAfterCompleteTask(
-    Reader read,
-    ProviderInvalidator invalidate,
+    MutationTarget target,
     String userId,
   ) {
-    RefStaffEndpoint.updateAll(read);
-    RefStaffEndpoint.listMyTasksInvalidate(invalidate, userId);
+    RefStaffEndpoint.updateAll(target);
+    RefStaffEndpoint.listMyTasksInvalidate(target, userId);
   }
 }
 
@@ -808,12 +793,15 @@ abstract final class RefAdminEndpointCommands {
   static const DialogPolicy dialogPolicyAfterSetStaffRole =
       DialogPolicy.onSuccessOnly;
 
-  static Future<void> setStaffRole(Reader read, ProviderInvalidator invalidate,
-      String actorUserId, String staffId, String role) async {
+  static Future<void> setStaffRole(MutationTarget target, String actorUserId,
+      String staffId, String role) async {
+    final container = target.container;
     try {
-      await read(clientProvider).admin.setStaffRole(actorUserId, staffId, role);
-      RefAdminEndpoint.invalidateAfterSetStaffRole(
-          read, invalidate, actorUserId);
+      await container
+          .read(clientProvider)
+          .admin
+          .setStaffRole(actorUserId, staffId, role);
+      RefAdminEndpoint.invalidateAfterSetStaffRole(container, actorUserId);
     } catch (e, st) {
       final __enqueue = mutationFailureShouldEnqueue(
         error: e,
@@ -821,32 +809,35 @@ abstract final class RefAdminEndpointCommands {
         retryEnabled: true,
       );
       if (__enqueue) {
-        final retrySnapshot = read(mutationRetryQueueProvider).schedule(
-          id: 'project:AdminEndpoint.setStaffRole.$staffId',
-          idempotent: true,
-          label: r'setStaffRole',
-          persistPayload: MutationRetryPersistedPayload(
-            opKey: r'project:AdminEndpoint.setStaffRole',
-            args: encodeMutationRetryArgs({
-              r'actorUserId': actorUserId,
-              r'staffId': staffId,
-              r'role': role
-            }),
-          ),
-          run: () async {
-            await read(clientProvider)
-                .admin
-                .setStaffRole(actorUserId, staffId, role);
-            RefAdminEndpoint.invalidateAfterSetStaffRole(
-                read, invalidate, actorUserId);
-          },
-        );
-        read(refreshWarningProvider.notifier).recordQueuedMutation(
-          mutationId: retrySnapshot.id,
-          queuedMutationCount: read(mutationRetryQueueProvider).length,
-          error: e,
-          nextRetryAt: retrySnapshot.nextRetryAt,
-        );
+        final retrySnapshot =
+            container.read(mutationRetryQueueProvider).schedule(
+                  id: 'project:AdminEndpoint.setStaffRole.$staffId',
+                  idempotent: true,
+                  label: r'setStaffRole',
+                  persistPayload: MutationRetryPersistedPayload(
+                    opKey: r'project:AdminEndpoint.setStaffRole',
+                    args: encodeMutationRetryArgs({
+                      r'actorUserId': actorUserId,
+                      r'staffId': staffId,
+                      r'role': role
+                    }),
+                  ),
+                  run: () async {
+                    await container
+                        .read(clientProvider)
+                        .admin
+                        .setStaffRole(actorUserId, staffId, role);
+                    RefAdminEndpoint.invalidateAfterSetStaffRole(
+                        container, actorUserId);
+                  },
+                );
+        container.read(refreshWarningProvider.notifier).recordQueuedMutation(
+              mutationId: retrySnapshot.id,
+              queuedMutationCount:
+                  container.read(mutationRetryQueueProvider).length,
+              error: e,
+              nextRetryAt: retrySnapshot.nextRetryAt,
+            );
       }
       rethrow;
     }
@@ -867,7 +858,7 @@ final class AdminMutationController extends AsyncNotifier<void> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await RefAdminEndpointCommands.setStaffRole(
-          ref.read, ref.invalidate, actorUserId, staffId, role);
+          ref, actorUserId, staffId, role);
     });
   }
 }
@@ -876,11 +867,12 @@ abstract final class RefStaffEndpointCommands {
   static const DialogPolicy dialogPolicyAfterCompleteTask =
       DialogPolicy.onSuccessOnly;
 
-  static Future<void> completeTask(Reader read, ProviderInvalidator invalidate,
-      String userId, String taskId) async {
+  static Future<void> completeTask(
+      MutationTarget target, String userId, String taskId) async {
+    final container = target.container;
     try {
-      await read(clientProvider).staff.completeTask(userId, taskId);
-      RefStaffEndpoint.invalidateAfterCompleteTask(read, invalidate, userId);
+      await container.read(clientProvider).staff.completeTask(userId, taskId);
+      RefStaffEndpoint.invalidateAfterCompleteTask(container, userId);
     } catch (e, st) {
       final __enqueue = mutationFailureShouldEnqueue(
         error: e,
@@ -888,27 +880,32 @@ abstract final class RefStaffEndpointCommands {
         retryEnabled: true,
       );
       if (__enqueue) {
-        final retrySnapshot = read(mutationRetryQueueProvider).schedule(
-          id: 'project:StaffEndpoint.completeTask.$taskId',
-          idempotent: true,
-          label: r'completeTask',
-          persistPayload: MutationRetryPersistedPayload(
-            opKey: r'project:StaffEndpoint.completeTask',
-            args:
-                encodeMutationRetryArgs({r'userId': userId, r'taskId': taskId}),
-          ),
-          run: () async {
-            await read(clientProvider).staff.completeTask(userId, taskId);
-            RefStaffEndpoint.invalidateAfterCompleteTask(
-                read, invalidate, userId);
-          },
-        );
-        read(refreshWarningProvider.notifier).recordQueuedMutation(
-          mutationId: retrySnapshot.id,
-          queuedMutationCount: read(mutationRetryQueueProvider).length,
-          error: e,
-          nextRetryAt: retrySnapshot.nextRetryAt,
-        );
+        final retrySnapshot = container
+            .read(mutationRetryQueueProvider)
+            .schedule(
+              id: 'project:StaffEndpoint.completeTask.$taskId',
+              idempotent: true,
+              label: r'completeTask',
+              persistPayload: MutationRetryPersistedPayload(
+                opKey: r'project:StaffEndpoint.completeTask',
+                args: encodeMutationRetryArgs(
+                    {r'userId': userId, r'taskId': taskId}),
+              ),
+              run: () async {
+                await container
+                    .read(clientProvider)
+                    .staff
+                    .completeTask(userId, taskId);
+                RefStaffEndpoint.invalidateAfterCompleteTask(container, userId);
+              },
+            );
+        container.read(refreshWarningProvider.notifier).recordQueuedMutation(
+              mutationId: retrySnapshot.id,
+              queuedMutationCount:
+                  container.read(mutationRetryQueueProvider).length,
+              error: e,
+              nextRetryAt: retrySnapshot.nextRetryAt,
+            );
       }
       rethrow;
     }
@@ -927,8 +924,7 @@ final class StaffMutationController extends AsyncNotifier<void> {
   Future<void> completeTask(String userId, String taskId) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
-      await RefStaffEndpointCommands.completeTask(
-          ref.read, ref.invalidate, userId, taskId);
+      await RefStaffEndpointCommands.completeTask(ref, userId, taskId);
     });
   }
 }
@@ -937,16 +933,15 @@ bool _riverpodForServerpodRegisterMutationReplays() {
   MutationRetryReplayRegistry.register(r'project:AdminEndpoint.setStaffRole',
       (ref, args) async {
     await RefAdminEndpointCommands.setStaffRole(
-        ref.read,
-        ref.invalidate,
+        ref,
         args[r'actorUserId'] as String,
         args[r'staffId'] as String,
         args[r'role'] as String);
   });
   MutationRetryReplayRegistry.register(r'project:StaffEndpoint.completeTask',
       (ref, args) async {
-    await RefStaffEndpointCommands.completeTask(ref.read, ref.invalidate,
-        args[r'userId'] as String, args[r'taskId'] as String);
+    await RefStaffEndpointCommands.completeTask(
+        ref, args[r'userId'] as String, args[r'taskId'] as String);
   });
   return true;
 }

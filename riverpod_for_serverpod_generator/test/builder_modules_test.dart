@@ -80,8 +80,6 @@ class UserEndpoint extends Endpoint {
     final result = await runBuilderGeneration(
       serverDir: moduleDir,
       serverPackageName: 'identity_server',
-      serverPubspecYaml:
-          await File(p.join(moduleDir.path, 'pubspec.yaml')).readAsString(),
       clientPackageName: 'identity_client',
       rootEndpoints: await scanEndpoints(packageRoot: moduleDir),
     );
@@ -96,7 +94,6 @@ Future<BuilderGenerationResult> _runBuilder(MiniServerpodProject layout) async {
   return runBuilderGeneration(
     serverDir: layout.serverDir,
     serverPackageName: 'app_server',
-    serverPubspecYaml: await layout.serverPubspec.readAsString(),
     clientPackageName: 'app_client',
     rootEndpoints: await scanEndpoints(packageRoot: layout.serverDir),
   );

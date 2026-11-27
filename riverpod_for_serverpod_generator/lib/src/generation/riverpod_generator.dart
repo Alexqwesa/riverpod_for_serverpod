@@ -30,14 +30,7 @@ ref
   ..watch($refInnerProviderName.refUpdateAll);
 ''';
 
-/// [emitProviderRetry] matches [resolveEmitProviderRetry]: true when the Flutter
-/// (or client) pubspec allows Riverpod 3+.
-///
-/// Riverpod 3: guard with [Ref.mounted]. Riverpod 2: no `mounted`; use [StateError] try/catch
-/// after async gaps with `autoDispose`.
-String emittedRefCacheForExtension({required bool emitProviderRetry}) {
-  if (emitProviderRetry) {
-    return '''
+const emittedRefCacheForExtension = '''
 extension RefCacheForExtension on Ref {
   void cacheFor(Duration duration) {
     if (!mounted) return;
@@ -48,22 +41,6 @@ extension RefCacheForExtension on Ref {
   }
 }
 ''';
-  }
-  return '''
-extension RefCacheForExtension on Ref {
-  void cacheFor(Duration duration) {
-    try {
-      final link = keepAlive();
-      final timer = Timer(duration, link.close);
-
-      onDispose(timer.cancel);
-    } on StateError {
-      // Provider already disposed (e.g. autoDispose after an async gap on Riverpod 2).
-    }
-  }
-}
-''';
-}
 
 class BoundEndpoint {
   const BoundEndpoint({
@@ -152,17 +129,6 @@ bool _needsTypedDataImport(String emittedCode) {
   return emittedCode.contains(RegExp(r'\b(ByteData|Uint8List)\b'));
 }
 
-List<String> buildGeneratedImportLines({
-  required Iterable<String> importPaths,
-  required bool emitProviderRetry,
-}) {
-  return [
-    ...importPaths.map((importPath) => "import '$importPath';"),
-    if (emitProviderRetry)
-      "import 'package:riverpod/misc.dart' show ProviderListenable, ProviderOrFamily;",
-  ];
-}
-
 List<String> normalizeHookTargets(Iterable<String> targets) {
   final normalized = <String>{};
   for (final raw in targets) {
@@ -178,7 +144,6 @@ String buildRiverpodLibrary({
   required List<EndpointSource> sources,
   required EndpointManifestMeta manifest,
   required String clientPackageName,
-  required bool emitProviderRetry,
 }) {
   final mapped = mapSourcesTypeLibraries(
     sources,
@@ -191,7 +156,6 @@ String buildRiverpodLibrary({
     endpoints: endpoints,
     manifest: manifest,
     clientPackageName: clientPackageName,
-    emitProviderRetry: emitProviderRetry,
     entityCacheTemplates: entityCacheTemplates,
     methodToClientField: methodToClientField,
   );
@@ -201,7 +165,6 @@ String buildRiverpodLibraryFromBoundEndpoints({
   required List<BoundEndpoint> endpoints,
   required EndpointManifestMeta manifest,
   required String clientPackageName,
-  required bool emitProviderRetry,
   Map<String, EntityCacheTemplate> entityCacheTemplates = const {},
   Map<String, String> methodToClientField = const {},
 }) {
@@ -256,9 +219,6 @@ String buildRiverpodLibraryFromBoundEndpoints({
     b.body.add(Code(buildEndpointManifestCode(manifest)));
     b.body.add(
       Code('''
-typedef Reader = T Function<T>(ProviderListenable<T> provider);
-typedef ProviderInvalidator = void Function(ProviderOrFamily provider);
-
 final clientProvider = Provider<Client>((ref) {
   const serverUrlFromEnv = String.fromEnvironment('SERVER_URL');
   final serverUrl =
@@ -277,7 +237,9 @@ final refUpdateAllGeneratedProviders = NotifierProvider<Counter, int>(
   Counter.new,
 );
 
-${emitProviderRetry ? 'Duration? _noProviderRetry(int retryCount, Object error) => null;\n\n' : ''}${emittedRefCacheForExtension(emitProviderRetry: emitProviderRetry)}'''),
+Duration? _noProviderRetry(int retryCount, Object error) => null;
+
+$emittedRefCacheForExtension'''),
     );
 
     for (final bound in emittedEndpoints) {
@@ -322,12 +284,12 @@ ${emitProviderRetry ? 'Duration? _noProviderRetry(int retryCount, Object error) 
                   ..requiredParameters.add(
                     Parameter(
                       (p) => p
-                        ..name = 'read'
-                        ..type = refer('Reader'),
+                        ..name = 'target'
+                        ..type = refer('MutationTarget'),
                     ),
                   )
                   ..body = const Code(
-                    'read(refUpdateAll.notifier).updateAll();',
+                    'target.container.read(refUpdateAll.notifier).updateAll();',
                   );
               }),
             )
@@ -361,7 +323,6 @@ ${emitProviderRetry ? 'Duration? _noProviderRetry(int retryCount, Object error) 
                   unwrappedReturnType,
                   _providerWatchesCode,
                   clientField,
-                  emitProviderRetry: emitProviderRetry,
                 );
                 final variants = buildProviderVariants(
                   method,
@@ -369,7 +330,6 @@ ${emitProviderRetry ? 'Duration? _noProviderRetry(int retryCount, Object error) 
                   '',
                   clientField,
                   generatedClassName,
-                  emitProviderRetry: emitProviderRetry,
                 );
                 return <Field>[mainField, ...variants];
               }),
@@ -438,10 +398,8 @@ ${emitProviderRetry ? 'Duration? _noProviderRetry(int retryCount, Object error) 
     ...basePackageImports,
   ];
   final importLines = [
-    ...buildGeneratedImportLines(
-      importPaths: requiredImports,
-      emitProviderRetry: emitProviderRetry,
-    ),
+    for (final path in requiredImports) "import '$path';",
+    "import 'package:riverpod/experimental/mutation.dart' show MutationTarget;",
     ...allocator.importLines(alreadyImported: requiredImports.toSet()),
   ];
 
@@ -483,7 +441,7 @@ String _buildMutationRetryReplayBootstrap(List<BoundEndpoint> endpoints) {
         "  MutationRetryReplayRegistry.register(r'${endpointId.operationKey(m.name)}', (ref, args) async {",
       );
       buf.writeln(
-        '    await ${bound.generatedClassName}Commands.${m.name}(ref.read, ref.invalidate${_replayMutationArgsFromMap(m)});',
+        '    await ${bound.generatedClassName}Commands.${m.name}(ref${_replayMutationArgsFromMap(m)});',
       );
       buf.writeln('  });');
     }
@@ -500,8 +458,7 @@ String _replayMutationArgsFromMap(MyMethodMeta m) {
   if (!m.hasPositionalParams && !m.hasNamedParams) return '';
   final parts = <String>[
     for (final p in m.positionalParams) _castArgReadForMutationReplay(p),
-    for (final p in m.namedParams)
-      '${p.name}: ${_castArgReadForMutationReplay(p)}',
+    for (final p in m.namedParams) _castArgReadForMutationReplay(p),
   ];
   return ', ${parts.join(', ')}';
 }

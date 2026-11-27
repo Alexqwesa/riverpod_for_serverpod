@@ -70,15 +70,17 @@ Method buildInvalidateHookMethod({
 
   final body = StringBuffer();
   final emitted = <String>{};
-  for (final target in endpointTargets) {
-    if (!emitted.add('$target.updateAll(read);')) continue;
-    body.writeln('$target.updateAll(read);');
+  final target = method.availableLocalName('target');
+  for (final endpoint in endpointTargets) {
+    final line = '$endpoint.updateAll($target);';
+    if (emitted.add(line)) body.writeln(line);
   }
-  for (final line in buildTypedInvalidationLines(
+  for (final line in _buildTypedInvalidationLines(
     currentEndpoint: currentEndpoint,
     method: method,
     endpointByName: endpointByName,
     methodArgs: methodArgs,
+    target: target,
   )) {
     if (emitted.add(line)) body.writeln(line);
   }
@@ -91,15 +93,8 @@ Method buildInvalidateHookMethod({
       ..requiredParameters.add(
         Parameter(
           (p) => p
-            ..name = 'read'
-            ..type = refer('Reader'),
-        ),
-      )
-      ..requiredParameters.add(
-        Parameter(
-          (p) => p
-            ..name = 'invalidate'
-            ..type = refer('ProviderInvalidator'),
+            ..name = target
+            ..type = refer('MutationTarget'),
         ),
       );
 
@@ -130,12 +125,13 @@ String buildInvalidateHookSource({
   ).accept(DartEmitter()).toString();
 }
 
-/// Typed `Invalidate.*` lines for one mutation (uses `invalidate`, not `read`).
-Iterable<String> buildTypedInvalidationLines({
+/// Typed `Invalidate.*` lines for one mutation.
+Iterable<String> _buildTypedInvalidationLines({
   required String currentEndpoint,
   required MyMethodMeta method,
   required Map<String, InvalidateHookEndpoint> endpointByName,
   required Map<String, MyParamMeta> methodArgs,
+  required String target,
 }) sync* {
   final invalidations = method.mutationCommand?.invalidate ?? const [];
   for (final invalidate in invalidations) {
@@ -146,7 +142,7 @@ Iterable<String> buildTypedInvalidationLines({
     switch (invalidate.kind) {
       case 'self':
       case 'endpoint':
-        yield '$refClass.updateAll(read);';
+        yield '$refClass.updateAll($target);';
       case 'provider':
         final provider = invalidate.provider;
         if (provider == null || provider.isEmpty) continue;
@@ -160,9 +156,9 @@ Iterable<String> buildTypedInvalidationLines({
           methodArgs: methodArgs,
         );
         if (exactArg == null) {
-          yield '$refClass.${provider}InvalidateAll(invalidate);';
+          yield '$refClass.${provider}InvalidateAll($target);';
         } else {
-          yield '$refClass.${provider}Invalidate(invalidate, $exactArg);';
+          yield '$refClass.${provider}Invalidate($target, $exactArg);';
         }
     }
   }

@@ -50,7 +50,7 @@ void main() {
   });
 
   group('buildProviderInvalidatorMethods canonical shapes', () {
-    test('zero-arg exact and broad invalidators take ProviderInvalidator', () {
+    test('zero-arg exact and broad invalidators take a MutationTarget', () {
       final m = MyMethodMeta(
         'listRoles',
         'Future<List<Role>>',
@@ -66,12 +66,12 @@ void main() {
           methods.firstWhere((m) => m.name == 'listRolesInvalidateAll');
 
       final exactSrc = exact.accept(DartEmitter()).toString();
-      expect(exactSrc, contains('ProviderInvalidator invalidate'));
-      expect(exactSrc, contains('invalidate(listRoles);'));
+      expect(exactSrc, contains('MutationTarget target'));
+      expect(exactSrc, contains('target.container.invalidate(listRoles);'));
 
       final broadSrc = broad.accept(DartEmitter()).toString();
-      expect(broadSrc, contains('ProviderInvalidator invalidate'));
-      expect(broadSrc, contains('invalidate(listRoles);'));
+      expect(broadSrc, contains('MutationTarget target'));
+      expect(broadSrc, contains('target.container.invalidate(listRoles);'));
     });
 
     test('family exact invalidator invalidates provider with args', () {
@@ -88,8 +88,8 @@ void main() {
         (meth) => meth.name == 'getByIdInvalidate',
       );
       final src = exact.accept(DartEmitter()).toString();
-      expect(src, contains('ProviderInvalidator invalidate'));
-      expect(src, contains('invalidate(getById(args));'));
+      expect(src, contains('MutationTarget target'));
+      expect(src, contains('target.container.invalidate(getById(args));'));
     });
   });
 }

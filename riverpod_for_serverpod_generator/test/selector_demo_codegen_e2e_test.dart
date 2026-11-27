@@ -154,20 +154,18 @@ void _assertGeneratedContracts(String text) {
   expect(text, contains('getSelectionInvalidate'));
   expect(
     text,
-    contains(
-      'static Future<void> saveSelection(Reader read, ProviderInvalidator invalidate,',
-    ),
+    matches(r'static Future<void> saveSelection\(\s*MutationTarget target,'),
   );
   expect(text, contains('invalidateAfterSaveSelection'));
   expect(
     text,
     contains(
-        'RefSelectorEndpoint.listChildrenInvalidate(invalidate, parentId);'),
+        'RefSelectorEndpoint.listChildrenInvalidate(target, parentId);'),
   );
   expect(
     text,
     contains(
-        'RefSelectorEndpoint.getSelectionInvalidate(invalidate, parentId);'),
+        'RefSelectorEndpoint.getSelectionInvalidate(target, parentId);'),
   );
   expect(text, contains('selectorMutationControllerProvider'));
   expect(

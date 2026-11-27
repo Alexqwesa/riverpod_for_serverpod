@@ -7,145 +7,8 @@ import 'package:riverpod_for_serverpod_generator/src/serverpod_packages.dart';
 import 'package:test/test.dart';
 
 void main() {
-  group('inferEmitProviderRetry', () {
-    test('true when no riverpod constraint', () {
-      expect(
-        inferEmitProviderRetry('''
-name: x
-dependencies:
-  meta: any
-'''),
-        isTrue,
-      );
-    });
-
-    test('false when only Riverpod 2 caret constraint', () {
-      expect(
-        inferEmitProviderRetry('''
-dependencies:
-  riverpod: ^2.6.1
-'''),
-        isFalse,
-      );
-    });
-
-    test('true when constraint allows 3.0.0', () {
-      expect(
-        inferEmitProviderRetry('''
-dependencies:
-  riverpod: ">=2.0.0 <5.0.0"
-'''),
-        isTrue,
-      );
-    });
-
-    test('true when flutter_riverpod allows 3', () {
-      expect(
-        inferEmitProviderRetry('''
-dependencies:
-  flutter_riverpod: ^3.0.0
-'''),
-        isTrue,
-      );
-    });
-
-    test('any listed dep allowing v3 wins over a v2-only dep', () {
-      expect(
-        inferEmitProviderRetry('''
-dependencies:
-  riverpod: ^2.0.0
-dev_dependencies:
-  riverpod: ^3.0.0
-'''),
-        isTrue,
-      );
-    });
-  });
-
-  group('resolveEmitProviderRetry', () {
-    late Directory root;
-    late Directory serverDir;
-
-    setUp(() async {
-      root = await Directory.systemTemp.createTemp('rfs_pubspec_');
-      serverDir = Directory(p.join(root.path, 'demo_server'));
-      await serverDir.create();
-      await File(p.join(serverDir.path, 'pubspec.yaml')).writeAsString('''
-name: demo_server
-dependencies:
-  meta: any
-''');
-    });
-
-    tearDown(() async {
-      await root.delete(recursive: true);
-    });
-
-    test('prefers flutter_riverpod from *_flutter over server', () async {
-      final flutterDir = Directory(p.join(root.path, 'demo_flutter'));
-      await flutterDir.create();
-      await File(p.join(flutterDir.path, 'pubspec.yaml')).writeAsString('''
-name: demo_flutter
-dependencies:
-  flutter_riverpod: ^2.6.1
-''');
-
-      expect(
-        await resolveEmitProviderRetry(
-          serverDir: serverDir,
-          serverPackageName: 'demo_server',
-          serverPubspecYaml: '''
-name: demo_server
-dependencies:
-  riverpod: ^3.0.0
-''',
-        ),
-        isFalse,
-      );
-    });
-
-    test('falls back to client when flutter has no riverpod dep', () async {
-      final flutterDir = Directory(p.join(root.path, 'demo_flutter'));
-      await flutterDir.create();
-      await File(p.join(flutterDir.path, 'pubspec.yaml')).writeAsString('''
-name: demo_flutter
-dependencies:
-  flutter:
-    sdk: flutter
-''');
-
-      final clientDir = Directory(p.join(root.path, 'demo_client'));
-      await clientDir.create();
-      await File(p.join(clientDir.path, 'pubspec.yaml')).writeAsString('''
-name: demo_client
-dependencies:
-  riverpod: ^2.6.1
-''');
-
-      expect(
-        await resolveEmitProviderRetry(
-          serverDir: serverDir,
-          serverPackageName: 'demo_server',
-          serverPubspecYaml: 'name: demo_server\n',
-        ),
-        isFalse,
-      );
-    });
-
-    test('defaults to Riverpod 3 when no sibling constraints', () async {
-      expect(
-        await resolveEmitProviderRetry(
-          serverDir: serverDir,
-          serverPackageName: 'demo_server',
-          serverPubspecYaml: 'name: demo_server\n',
-        ),
-        isTrue,
-      );
-    });
-  });
-
   group('preferredRiverpodConstraint', () {
-    test('reads flutter_riverpod before client riverpod', () {
+    test('skips a Flutter constraint that excludes Riverpod 3', () {
       expect(
         preferredRiverpodConstraint(
           flutterPubspecYaml: '''
@@ -157,7 +20,7 @@ dependencies:
   riverpod: ^3.0.0
 ''',
         ),
-        '^2.6.1',
+        '^3.0.0',
       );
     });
   });

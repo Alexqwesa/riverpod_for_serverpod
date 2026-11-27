@@ -1,17 +1,9 @@
-# Riverpod 2 and 3 Compatibility
-
-The `4.0.0` packages target Riverpod `3.x`. For Riverpod `2.6.x`, use the
-`2.6.x` package line or branch.
-
-The generator inspects sibling Serverpod package pubspecs when emitting
-compatibility-sensitive code: `*_flutter` first, then `*_client`, then the
-server package.
+# Riverpod 3 Code Generation
 
 ## Ref.cacheFor
 
-When `*_flutter` / `*_client` pubspecs allow Riverpod `3.x`, generated
-`Ref.cacheFor` code checks `Ref.mounted` before calling `keepAlive` and
-`onDispose`:
+Generated `Ref.cacheFor` checks `Ref.mounted` before calling
+`keepAlive` and `onDispose`.
 
 ```dart
 extension RefCacheForExtension on Ref {
@@ -24,10 +16,6 @@ extension RefCacheForExtension on Ref {
   }
 }
 ```
-
-When all listed `riverpod` and `flutter_riverpod` constraints exclude Riverpod
-`3.x`, the generator emits a `try` / `on StateError` workaround because Riverpod
-2 does not expose `Ref.mounted`.
 
 Generated providers call `cacheFor` only after an endpoint request succeeds.
 Failed requests are therefore not kept alive as successful cached values.
@@ -48,9 +36,9 @@ abstract class RefAdminEndpoint {
     return result;
   });
 
-  static void invalidateAfterUpdateUsersRole(Reader read) {
-    RefAdminEndpoint.updateAll(read);
-    RefUserEndpoint.updateAll(read);
+  static void invalidateAfterUpdateUsersRole(MutationTarget target) {
+    RefAdminEndpoint.updateAll(target);
+    RefUserEndpoint.updateAll(target);
   }
 }
 ```

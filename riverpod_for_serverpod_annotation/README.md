@@ -4,8 +4,7 @@ Annotations used by `riverpod_for_serverpod_generator`.
 
 ## Compatibility
 
-This package is `4.0.0` and targets Riverpod `3.x`. For Riverpod `2.6.x`, use the `2.6.x`
-package line/branch.
+This package is `4.0.0` and targets Riverpod `3.x`.
 
 ## Available annotations
 
@@ -86,12 +85,11 @@ Future<UserSummary> updateUserRole(
 }
 ```
 
-Generated client usage (Riverpod 2/3–friendly tear-offs):
+Pass the Riverpod ref directly to the generated command.
 
 ```dart
 await RefAdminEndpointCommands.updateUserRole(
-  ref.read,
-  ref.invalidate,
+  ref,
   userId,
   roleName,
 );
@@ -163,7 +161,7 @@ Generated client usage:
 
 ```dart
 await client.admin.updateUsersRole(userIds, roleName);
-RefAdminEndpoint.invalidateAfterUpdateUsersRole(ref.read, ref.invalidate);
+RefAdminEndpoint.invalidateAfterUpdateUsersRole(ref);
 ```
 
 ### `@DoNotGenerate`

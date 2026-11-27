@@ -1,5 +1,9 @@
 ## 4.0.0
 
+- Generate Riverpod 3 code for every project.
+- Pass a `WidgetRef`, `Ref`, or `ProviderContainer` directly as the
+  `MutationTarget` for generated mutation commands and invalidation helpers.
+
 - Mutation replay keys are `project:Endpoint.method` or
   `module:<nickname>:Endpoint.method`. Persist args use
   `encodeMutationRetryArgs`; replay reconstructs lists, dates, nulls, and
