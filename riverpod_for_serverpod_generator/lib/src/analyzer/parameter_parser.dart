@@ -52,30 +52,12 @@ ParsedParam? parseFormalParameter(
   FormalParameter parameter, {
   required ImportIndex imports,
 }) {
-  var node = parameter;
-  String? defaultValue;
-  if (node is DefaultFormalParameter) {
-    defaultValue = node.defaultValue?.toSource();
-    node = node.parameter;
-  }
-
-  TypeAnnotation? typeAnn;
-  String? name;
-  if (node is SimpleFormalParameter) {
-    typeAnn = node.type;
-    name = node.name?.lexeme;
-  } else if (node is FieldFormalParameter) {
-    typeAnn = node.type;
-    name = node.name.lexeme;
-  } else if (node is SuperFormalParameter) {
-    typeAnn = node.type;
-    name = node.name.lexeme;
-  }
-
-  if (name == null || name.isEmpty) {
+  final name = parameter.name?.lexeme;
+  if (name == null || name.isEmpty || parameter.functionTypedSuffix != null) {
     return parseSingleParam(parameter.toSource(), parameter.isNamed);
   }
 
+  final typeAnn = parameter.type;
   final generated = parseTypeAnnotation(typeAnn, imports: imports);
   final type = generated?.displayName ?? typeAnn?.toSource() ?? '';
   if (type.isEmpty) {
@@ -86,7 +68,7 @@ ParsedParam? parseFormalParameter(
     name: name,
     type: type,
     isNamed: parameter.isNamed,
-    defaultValue: defaultValue,
+    defaultValue: parameter.defaultClause?.value.toSource(),
     generatedType: generated,
   );
 }

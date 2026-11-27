@@ -5,19 +5,11 @@ String namedTypeName(NamedType t) {
 }
 
 String classDeclarationName(ClassDeclaration decl) {
-  final match = RegExp(r'\bclass\s+([A-Za-z_]\w*)').firstMatch(decl.toSource());
-  return match?.group(1) ?? '';
+  return decl.namePart.typeName.lexeme;
 }
 
 String? paramTypeName(FormalParameter p) {
-  // unwrap defaulted param
-  if (p is DefaultFormalParameter) p = p.parameter;
-
-  if (p is SimpleFormalParameter) {
-    final t = p.type;
-    if (t is NamedType) {
-      return namedTypeName(t);
-    }
-  }
-  return null;
+  if (p is! RegularFormalParameter || p.functionTypedSuffix != null) return null;
+  final type = p.type;
+  return type is NamedType ? namedTypeName(type) : null;
 }

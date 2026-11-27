@@ -108,6 +108,9 @@
       <excludeFolder url="file://$MODULE_DIR$/example/offline_admin/offline_admin_server/.dart_tool" />
       <excludeFolder url="file://$MODULE_DIR$/example/offline_admin/offline_admin_server/.pub" />
       <excludeFolder url="file://$MODULE_DIR$/example/offline_admin/offline_admin_server/build" />
+      <excludeFolder url="file://$MODULE_DIR$/example/offline_admin/.dart_tool" />
+      <excludeFolder url="file://$MODULE_DIR$/example/offline_admin/.pub" />
+      <excludeFolder url="file://$MODULE_DIR$/example/offline_admin/build" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />

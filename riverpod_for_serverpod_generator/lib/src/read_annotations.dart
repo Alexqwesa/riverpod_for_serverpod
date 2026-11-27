@@ -119,8 +119,7 @@ List<String> extractInvalidateTargets(AnnotatedNode node) {
     final args = ann.arguments?.arguments;
     if (args == null || args.isEmpty) return const [];
 
-    final first = args.first;
-    final expr = first is NamedExpression ? first.expression : first;
+    final expr = args.first.argumentExpression;
     if (expr is! ListLiteral) return const [];
 
     return expr.elements
@@ -137,9 +136,9 @@ bool extractInvalidateIncludesSelf(AnnotatedNode node) {
     if (_annotationName(ann) != 'RefInvalidate') continue;
     final args = ann.arguments?.arguments;
     if (args == null || args.isEmpty) return true;
-    for (final arg in args.whereType<NamedExpression>()) {
-      if (arg.name.label.name != 'includeSelf') continue;
-      final value = arg.expression;
+    for (final arg in args.whereType<NamedArgument>()) {
+      if (arg.name.lexeme != 'includeSelf') continue;
+      final value = arg.argumentExpression;
       if (value is BooleanLiteral) return value.value;
     }
   }
@@ -207,7 +206,7 @@ InvalidateMeta? _invalidateMeta(Expression expr) {
       expr.argumentList.arguments.isNotEmpty) {
     final positional = [
       for (final arg in expr.argumentList.arguments)
-        if (arg is! NamedExpression) arg,
+        if (arg is! NamedArgument) arg.argumentExpression,
     ];
     final args = _expressionArgumentMap(expr.argumentList.arguments);
 
@@ -288,14 +287,14 @@ Map<String, Expression> _argumentMap(Annotation ann) {
   return _expressionArgumentMap(args);
 }
 
-Map<String, Expression> _expressionArgumentMap(NodeList<Expression> args) {
+Map<String, Expression> _expressionArgumentMap(NodeList<Argument> args) {
   final result = <String, Expression>{};
   for (var i = 0; i < args.length; i++) {
     final arg = args[i];
-    if (arg is NamedExpression) {
-      result[arg.name.label.name] = arg.expression;
+    if (arg is NamedArgument) {
+      result[arg.name.lexeme] = arg.argumentExpression;
     } else {
-      result['#$i'] = arg;
+      result['#$i'] = arg.argumentExpression;
     }
   }
   return result;
@@ -353,8 +352,7 @@ String? extractSingleArgumentAnnotationLiteral(
     final args = ann.arguments?.arguments;
     if (args == null || args.isEmpty) return null;
 
-    final first = args.first;
-    final expr = first is NamedExpression ? first.expression : first;
+    final expr = args.first.argumentExpression;
     return _cleanSource(expr.toSource());
   }
   return null;

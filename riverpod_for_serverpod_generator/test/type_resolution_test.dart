@@ -54,7 +54,7 @@ class OrgEndpoint extends Endpoint {
       final method = unit.declarations
           .whereType<ClassDeclaration>()
           .first
-          .members
+          .body.members
           .whereType<MethodDeclaration>()
           .first;
       final type = parseTypeAnnotation(

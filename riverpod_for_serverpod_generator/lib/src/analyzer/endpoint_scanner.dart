@@ -34,7 +34,7 @@ List<EndpointMeta> scanEndpointsFromSource({
     }
 
     final methods = <MyMethodMeta>[];
-    for (final member in decl.members.whereType<MethodDeclaration>()) {
+    for (final member in decl.body.members.whereType<MethodDeclaration>()) {
       final method = _scanMethod(className, member, imports);
       if (method != null) methods.add(method);
     }

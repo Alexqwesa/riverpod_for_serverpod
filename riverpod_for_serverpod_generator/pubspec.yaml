@@ -4,15 +4,12 @@ version: 4.0.0
 # repository: https://github.com/my_org/my_repo
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: ^3.11.0
 
 # Add regular dependencies here.
 dependencies:
-  analyzer: any
-  build: any
-  build_config: any
-  build_runner: any
-  build_runner_core: any
+  analyzer: ^13.3.0
+  build: ^4.0.0
   code_builder: any
   dart_style: '>=3.0.0'
   glob: any
